@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import type { ISODate } from "@dotyear/core";
-import { countryView, dateParts, habitView } from "@dotyear/core";
+import { dateParts, snapshotViews } from "@dotyear/core";
 
 import {
   CountryRow,
@@ -59,17 +59,15 @@ function Home() {
   const [logging, setLogging] = useState<ISODate[]>([]);
   const pick = (date: ISODate) => setLogging([date]);
 
-  const habits = useMemo(
-    () =>
-      snap.habits
-        .filter((h) => h.showOnHome)
-        .map((h) => habitView(h, snap.days.values(), today, year)),
-    [snap, today, year],
-  );
-  const countries = useMemo(
-    () => snap.countries.map((c) => countryView(c, snap.days.values(), today)),
-    [snap, today],
-  );
+  const views = snapshotViews(snap, today);
+  const habits = snap.habits.flatMap((h) => {
+    const v = views.habits.get(h.id);
+    return v && h.showOnHome ? [v] : [];
+  });
+  const countries = snap.countries.flatMap((c) => {
+    const v = views.countries.get(c.code);
+    return v ? [v] : [];
+  });
   const anyPlaces = useMemo(
     () => [...snap.days.values()].some((d) => d.places.length),
     [snap.days],
@@ -134,39 +132,41 @@ function Home() {
         </Empty>
       )}
     </div>
-  ) : tab === "habits" ? (
-    <>
-      {habits.map((v) => (
-        <HabitCard
-          key={v.habit.id}
-          view={v}
-          year={year}
-          today={today}
-          onPick={pick}
-        />
-      ))}
-      {snap.habits.length === 0 && (
-        <Empty title="No habits yet" action={addHabit}>
-          Add something you do, or something you're cutting out. Its year fills
-          in here as you log days.
-        </Empty>
-      )}
-      {hiddenNote}
-    </>
   ) : (
+    // Both tabs stay mounted; switching only changes which one shows.
     <>
-      {(anyPlaces || snap.countries.length > 0) && (
-        <WhereCard snap={snap} year={year} today={today} onPick={pick} />
-      )}
-      {countries.map((v) => (
-        <CountryRow key={v.country.code} view={v} year={year} />
-      ))}
-      {snap.countries.length === 0 && (
-        <Empty title="No countries yet" action={addCountry}>
-          Add a country to count your days there against a limit or a goal, like
-          tax residency or Schengen.
-        </Empty>
-      )}
+      <div hidden={tab !== "habits"}>
+        {habits.map((v) => (
+          <HabitCard
+            key={v.habit.id}
+            view={v}
+            year={year}
+            today={today}
+            onPick={pick}
+          />
+        ))}
+        {snap.habits.length === 0 && (
+          <Empty title="No habits yet" action={addHabit}>
+            Add something you do, or something you're cutting out. Its year
+            fills in here as you log days.
+          </Empty>
+        )}
+        {hiddenNote}
+      </div>
+      <div hidden={tab !== "countries"}>
+        {(anyPlaces || snap.countries.length > 0) && (
+          <WhereCard snap={snap} year={year} today={today} onPick={pick} />
+        )}
+        {countries.map((v) => (
+          <CountryRow key={v.country.code} view={v} year={year} />
+        ))}
+        {snap.countries.length === 0 && (
+          <Empty title="No countries yet" action={addCountry}>
+            Add a country to count your days there against a limit or a goal,
+            like tax residency or Schengen.
+          </Empty>
+        )}
+      </div>
     </>
   );
 

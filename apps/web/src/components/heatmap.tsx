@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { ISODate } from "@dotyear/core";
@@ -16,11 +16,17 @@ export function splitPaint(colors: string[]): CellPaint {
   return `linear-gradient(135deg, ${colors[0]} 0 50%, ${colors[1]} 50%)`;
 }
 
+const dateOf = (target: EventTarget | null) =>
+  target instanceof HTMLElement ? target.dataset.d : undefined;
+
 /**
  * Days as squares, one column per week starting Monday, like a contribution
  * graph. Click a square to log that day; hover shows what happened.
+ *
+ * The squares are plain markup built once per change, with one listener on
+ * the grid, so a year of them costs almost nothing to render or update.
  */
-export function Heatmap({
+export const Heatmap = memo(function Heatmap({
   from,
   to,
   today,
@@ -47,6 +53,20 @@ export function Heatmap({
   const gap = large ? 2.5 : 1.5;
   const cols = `repeat(${layout.columns}, minmax(0, 1fr))`;
 
+  const html = useMemo(() => {
+    let out = "<i></i>".repeat(layout.lead);
+    for (const date of layout.days) {
+      if (date > today) {
+        out += `<i class="hm-f"></i>`;
+        continue;
+      }
+      const bg = paint(date) ?? "var(--empty)";
+      const cls = date === today ? "hm-d hm-t" : "hm-d";
+      out += `<i class="${cls}" data-d="${date}" style="background:${bg}"></i>`;
+    }
+    return out;
+  }, [layout, today, paint]);
+
   return (
     <div onMouseLeave={() => setHover(null)}>
       <div
@@ -68,57 +88,38 @@ export function Heatmap({
         ))}
       </div>
       <div
-        className="grid"
+        role="img"
+        aria-label={`Days from ${from} to ${to}`}
+        className={cx("hm grid", large && "hm-lg", onPick && "hm-pick")}
         style={{
           gridTemplateColumns: cols,
           gridTemplateRows: "repeat(7, auto)",
           gridAutoFlow: "column",
           gap,
         }}
-      >
-        {Array.from({ length: layout.lead }, (_, i) => (
-          <i key={`lead-${i}`} />
-        ))}
-        {layout.days.map((date) => {
-          const future = date > today;
-          const bg = future ? null : paint(date);
-          const isToday = date === today;
-          const radius = large ? 2.5 : 1.5;
-          return (
-            <i
-              key={date}
-              role={onPick && !future ? "button" : undefined}
-              aria-label={onPick && !future ? date : undefined}
-              onClick={onPick && !future ? () => onPick(date) : undefined}
-              onMouseEnter={
-                tooltip
-                  ? (e) =>
-                      setHover({
-                        date,
-                        rect: e.currentTarget.getBoundingClientRect(),
-                      })
-                  : undefined
+        onClick={
+          onPick
+            ? (e) => {
+                const date = dateOf(e.target);
+                if (date) onPick(date);
               }
-              className={cx(
-                "relative block aspect-square",
-                onPick && !future && "cursor-pointer",
-              )}
-              style={{
-                borderRadius: radius,
-                background: future ? "transparent" : (bg ?? "var(--empty)"),
-                boxShadow: isToday
-                  ? "0 0 0 1.5px var(--app), 0 0 0 3px var(--ink)"
-                  : hover?.date === date
-                    ? "0 0 0 1.5px #fff, 0 0 0 3px var(--accent)"
-                    : future
-                      ? "inset 0 0 0 1px var(--empty)"
-                      : undefined,
-                zIndex: isToday || hover?.date === date ? 1 : undefined,
-              }}
-            />
-          );
-        })}
-      </div>
+            : undefined
+        }
+        onMouseOver={
+          tooltip
+            ? (e) => {
+                const date = dateOf(e.target);
+                if (
+                  date &&
+                  date !== hover?.date &&
+                  e.target instanceof HTMLElement
+                )
+                  setHover({ date, rect: e.target.getBoundingClientRect() });
+              }
+            : undefined
+        }
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
       {hover &&
         tooltip &&
         createPortal(
@@ -127,7 +128,7 @@ export function Heatmap({
         )}
     </div>
   );
-}
+});
 
 function Tip({ rect, children }: { rect: DOMRect; children: ReactNode }) {
   const left = rect.left - 222 < 8 ? rect.right + 12 : rect.left - 222;

@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { searchCountries } from "@dotyear/core";
 
+import { useIsDesktop } from "~/lib/hooks";
 import { Button, Flag, TriBox } from "./primitives";
 import { Sheet, SheetHead } from "./sheet";
 
@@ -21,6 +22,7 @@ export function CountryPicker({
   multi?: { selected: string[]; onDone: (codes: string[]) => void };
   onPick?: (code: string) => void;
 }) {
+  const desktop = useIsDesktop();
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<string[]>(multi?.selected ?? []);
   const list = searchCountries(query).filter((c) => !exclude.includes(c.code));
@@ -37,7 +39,7 @@ export function CountryPicker({
     >
       <SheetHead title={title} onClose={close} />
       <input
-        autoFocus
+        autoFocus={desktop}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search countries"

@@ -1,12 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { ISODate } from "@dotyear/core";
 import { dateRange, formatLong } from "@dotyear/core";
+
+/** The day a pointer or key event is on: the nearest element with data-date. */
+function dayOf(target: EventTarget | null) {
+  if (!(target instanceof Element)) return undefined;
+  return target.closest<HTMLElement>("[data-date]")?.dataset.date;
+}
+
+/** Attributes that make a day pickable; the grid's listeners do the rest. */
+export function dayAttrs(date: ISODate, today: ISODate) {
+  if (date > today) return {};
+  return {
+    "data-date": date,
+    role: "button",
+    tabIndex: 0,
+    "aria-label": formatLong(date),
+  };
+}
 
 /**
  * Picking days on a calendar: tap a day, or press and drag across several.
  * With `toggle`, tapping while days are picked adds or removes that day.
  * Days are focusable, and Enter or Space picks them like a tap.
+ *
+ * Listeners sit on the grid (`gridProps`), not on each day, and `pickedIn`
+ * gives each month a key that only changes when its own days do, so a drag
+ * re-renders just the months it touches.
  */
 export function useDayPicking(
   today: ISODate,
@@ -14,26 +35,31 @@ export function useDayPicking(
   initial: ISODate[] = [],
 ) {
   const [selection, setSelection] = useState<ISODate[]>(initial);
+  const picked = useMemo(() => new Set(selection), [selection]);
   const drag = useRef<{ anchor: ISODate; last: ISODate } | null>(null);
 
-  const tap = useCallback(
-    (date: ISODate) =>
-      setSelection((sel) =>
-        toggle && sel.length
-          ? sel.includes(date)
-            ? sel.filter((x) => x !== date)
-            : [...sel, date].sort()
-          : [date],
-      ),
-    [toggle],
-  );
+  const tap = (date: ISODate) =>
+    setSelection((sel) =>
+      toggle && sel.length
+        ? sel.includes(date)
+          ? sel.filter((x) => x !== date)
+          : [...sel, date].sort()
+        : [date],
+    );
 
   useEffect(() => {
     const end = () => {
       const d = drag.current;
       if (!d) return;
       drag.current = null;
-      if (d.anchor === d.last) tap(d.anchor);
+      if (d.anchor === d.last)
+        setSelection((sel) =>
+          toggle && sel.length
+            ? sel.includes(d.anchor)
+              ? sel.filter((x) => x !== d.anchor)
+              : [...sel, d.anchor].sort()
+            : [d.anchor],
+        );
     };
     // The browser took over the gesture (e.g. to scroll): not a tap.
     const cancel = () => {
@@ -45,46 +71,48 @@ export function useDayPicking(
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", cancel);
     };
-  }, [tap]);
+  }, [toggle]);
 
-  const cellProps = useCallback(
-    (date: ISODate) => {
-      if (date > today) return {};
-      return {
-        role: "button",
-        tabIndex: 0,
-        "aria-label": formatLong(date),
-        onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
-          if (e.key !== "Enter" && e.key !== " ") return;
-          e.preventDefault();
-          tap(date);
-        },
-        onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
-          if (e.button !== 0) return;
-          // Touch captures the pointer to the first cell; release it so other cells see it.
-          if (e.currentTarget.hasPointerCapture(e.pointerId))
-            e.currentTarget.releasePointerCapture(e.pointerId);
-          drag.current = { anchor: date, last: date };
-        },
-        onPointerEnter: () => {
-          const d = drag.current;
-          if (!d || d.last === date) return;
-          d.last = date;
-          const [from, to] =
-            d.anchor < date ? [d.anchor, date] : [date, d.anchor];
-          setSelection(dateRange(from, to < today ? to : today));
-        },
-      };
+  const gridProps = {
+    onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
+      const date = dayOf(e.target);
+      if (e.button !== 0 || !date) return;
+      // Touch captures the pointer to the first day; release it so the
+      // others see it move.
+      if (
+        e.target instanceof Element &&
+        e.target.hasPointerCapture(e.pointerId)
+      )
+        e.target.releasePointerCapture(e.pointerId);
+      drag.current = { anchor: date, last: date };
     },
-    [today, tap],
-  );
+    onPointerOver: (e: React.PointerEvent<HTMLElement>) => {
+      const d = drag.current;
+      const date = dayOf(e.target);
+      if (!d || !date || d.last === date) return;
+      d.last = date;
+      const [from, to] = d.anchor < date ? [d.anchor, date] : [date, d.anchor];
+      setSelection(dateRange(from, to < today ? to : today));
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
+      const date = dayOf(e.target);
+      if (!date || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      tap(date);
+    },
+  };
 
   return {
     selection,
     setSelection,
     clear: () => setSelection([]),
-    isPicked: (date: ISODate) => selection.includes(date),
-    cellProps,
+    isPicked: (date: ISODate) => picked.has(date),
+    /** The picked days in one month, as a key for memoized months. */
+    pickedIn: (year: number, month: number) => {
+      const prefix = `${year}-${String(month).padStart(2, "0")}`;
+      return selection.filter((d) => d.startsWith(prefix)).join(",");
+    },
+    gridProps,
   };
 }
 

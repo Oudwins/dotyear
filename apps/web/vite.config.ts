@@ -16,7 +16,8 @@ export default defineConfig({
     tanstackStart({
       spa: { enabled: true, prerender: { outputPath: "/index" } },
     }),
-    viteReact(),
+    // The React Compiler memoizes components and values automatically.
+    viteReact({ babel: { plugins: ["babel-plugin-react-compiler"] } }),
     tailwindcss(),
   ],
 });

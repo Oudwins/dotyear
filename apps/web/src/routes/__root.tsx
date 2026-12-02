@@ -1,6 +1,8 @@
 /// <reference types="vite/client" />
 import type * as React from "react";
 import { useEffect } from "react";
+import displayFont from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url";
+import bodyFont from "@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url";
 import {
   ClientOnly,
   createRootRoute,
@@ -26,7 +28,17 @@ export const Route = createRootRoute({
       { name: "theme-color", content: palette.app },
       { title: "Dotyear" },
     ],
-    links: [{ rel: "stylesheet", href: appCss }],
+    links: [
+      { rel: "stylesheet", href: appCss },
+      // Fonts arrive with the page, so text doesn't reflow once they load.
+      ...[displayFont, bodyFont].map((href) => ({
+        rel: "preload",
+        href,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous" as const,
+      })),
+    ],
   }),
   component: RootComponent,
 });

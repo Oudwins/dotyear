@@ -9,7 +9,7 @@ import { searchCountries } from "@dotyear/core";
 
 import { Flag } from "~/components/primitives";
 import { Screen } from "~/components/shell";
-import { useSnapshot } from "~/lib/hooks";
+import { useIsDesktop, useSnapshot } from "~/lib/hooks";
 
 export const Route = createFileRoute("/countries/new")({
   component: NewCountry,
@@ -18,6 +18,7 @@ export const Route = createFileRoute("/countries/new")({
 /** Pick a country to track, then set its rules. */
 function NewCountry() {
   const snap = useSnapshot();
+  const desktop = useIsDesktop();
   const router = useRouter();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -36,7 +37,7 @@ function NewCountry() {
         <span className="w-12" />
       </div>
       <input
-        autoFocus
+        autoFocus={desktop}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder="Search countries"

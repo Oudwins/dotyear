@@ -137,7 +137,7 @@ export function HabitCard({
     </>
   );
   return (
-    <div className="bg-surface mb-[9px] rounded-[18px] px-3.5 pt-3 pb-[13px]">
+    <div className="bg-surface offscreen-skip mb-[9px] rounded-[18px] px-3.5 pt-3 pb-[13px]">
       {link ? (
         <Link
           to="/habits/$id"
@@ -175,7 +175,7 @@ export function HabitRow({
 }) {
   const { from, to } = yearBounds(year);
   return (
-    <div className="bg-surface grid grid-cols-[200px_1fr] items-end gap-6 rounded-2xl px-[18px] pt-3 pb-3.5">
+    <div className="bg-surface offscreen-skip grid grid-cols-[200px_1fr] items-end gap-6 rounded-2xl px-[18px] pt-3 pb-3.5">
       <Link to="/habits/$id" params={{ id: view.habit.id }} className="block">
         <HabitName view={view} />
         <div className="mb-2.5">
@@ -307,7 +307,7 @@ export function WhereRow({
   const { from, to } = yearBounds(year);
   const now = whereNowLine(snap.days, today);
   return (
-    <div className="bg-surface grid grid-cols-[200px_1fr] items-end gap-6 rounded-2xl px-[18px] pt-3 pb-3.5">
+    <div className="bg-surface offscreen-skip grid grid-cols-[200px_1fr] items-end gap-6 rounded-2xl px-[18px] pt-3 pb-3.5">
       <div>
         <div className="mb-0.5 flex items-center gap-2 text-[15.5px] font-bold">
           {now.codes[0] && <Flag code={now.codes[0]} size={14} />}

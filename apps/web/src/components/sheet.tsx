@@ -32,30 +32,40 @@ export function Sheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   if (!open) return null;
+  const panel = (
+    <div
+      role="dialog"
+      aria-label={label}
+      className={cx(
+        "bg-app sheet-in pointer-events-auto flex flex-col overscroll-contain",
+        desktop
+          ? "max-h-[85vh] w-[440px] rounded-[22px] p-5 shadow-2xl"
+          : "fixed inset-x-0 bottom-0 z-50 max-h-[88dvh] rounded-t-[26px] px-4 pt-2 pb-[max(26px,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,.15)]",
+        className,
+      )}
+    >
+      {!desktop && (
+        <div className="mx-auto mb-3 h-[5px] w-[38px] flex-none rounded-full bg-[#C9D1D3]" />
+      )}
+      {children}
+    </div>
+  );
   return createPortal(
     <>
       {(dim || desktop) && (
         <div
-          className="fixed inset-0 z-40 bg-[rgba(17,32,38,.42)]"
+          className="dim-in fixed inset-0 z-40 bg-[rgba(17,32,38,.42)]"
           onClick={onClose}
         />
       )}
-      <div
-        role="dialog"
-        aria-label={label}
-        className={cx(
-          "bg-app fixed z-50 flex flex-col",
-          desktop
-            ? "top-1/2 left-1/2 max-h-[85vh] w-[440px] -translate-x-1/2 -translate-y-1/2 rounded-[22px] p-5 shadow-2xl"
-            : "inset-x-0 bottom-0 max-h-[88dvh] rounded-t-[26px] px-4 pt-2 pb-[max(26px,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,.15)]",
-          className,
-        )}
-      >
-        {!desktop && (
-          <div className="mx-auto mb-3 h-[5px] w-[38px] flex-none rounded-full bg-[#C9D1D3]" />
-        )}
-        {children}
-      </div>
+      {desktop ? (
+        // Centered by layout, so the slide-in animation owns the transform.
+        <div className="pointer-events-none fixed inset-0 z-50 grid place-items-center">
+          {panel}
+        </div>
+      ) : (
+        panel
+      )}
     </>,
     document.body,
   );

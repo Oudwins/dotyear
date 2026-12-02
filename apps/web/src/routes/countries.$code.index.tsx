@@ -1,12 +1,11 @@
-import { useCallback, useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
 import type { ISODate } from "@dotyear/core";
 import {
   countryName,
-  countryView,
-  dayLook,
+  dayLooks,
   presenceLine,
+  snapshotViews,
   tint,
 } from "@dotyear/core";
 
@@ -25,15 +24,8 @@ function CountryPage() {
   const snap = useSnapshot();
   const today = useToday();
   const country = snap.countriesByCode.get(code);
-  const view = useMemo(
-    () => (country ? countryView(country, snap.days.values(), today) : null),
-    [country, snap.days, today],
-  );
-  const look = useCallback(
-    (date: ISODate) =>
-      dayLook(snap.days.get(date), snap.countriesByCode, snap.habitsById),
-    [snap],
-  );
+  const view = snapshotViews(snap, today).countries.get(code);
+  const look = dayLooks(snap);
 
   if (!snap.ready) return <Screen>{null}</Screen>;
   if (!country || !view)

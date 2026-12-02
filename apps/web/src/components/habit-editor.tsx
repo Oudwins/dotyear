@@ -10,7 +10,7 @@ import {
   nextSwatch,
 } from "@dotyear/core";
 
-import { useSnapshot, useToday } from "~/lib/hooks";
+import { useIsDesktop, useSnapshot, useToday } from "~/lib/hooks";
 import { getStore } from "~/lib/store";
 import { HabitCard } from "./cards";
 import {
@@ -40,6 +40,7 @@ export function HabitEditor({ id }: { id?: string }) {
 
 function HabitForm({ existing }: { existing?: Habit }) {
   const snap = useSnapshot();
+  const desktop = useIsDesktop();
   const today = useToday();
   const router = useRouter();
   const navigate = useNavigate();
@@ -108,12 +109,12 @@ function HabitForm({ existing }: { existing?: Habit }) {
         <FieldRow label="Name" htmlFor="habit-name">
           <input
             id="habit-name"
-            autoFocus={!existing}
+            autoFocus={desktop && !existing}
             value={draft.name}
             placeholder="e.g. Gym, Called mom"
             onChange={(e) => set({ name: e.target.value })}
             onKeyDown={(e) => e.key === "Enter" && void save()}
-            className="placeholder:text-faint min-w-0 flex-1 bg-transparent text-right font-bold outline-none placeholder:font-normal"
+            className="placeholder:text-faint min-w-0 flex-1 rounded-md bg-transparent text-right font-bold placeholder:font-normal"
           />
         </FieldRow>
       </Field>
@@ -159,7 +160,7 @@ function HabitForm({ existing }: { existing?: Habit }) {
                   remindAfter: e.target.value ? Number(e.target.value) : null,
                 })
               }
-              className="bg-transparent text-right font-bold outline-none"
+              className="rounded-md bg-transparent text-right font-bold"
             >
               {REMIND.map((n) => (
                 <option key={n ?? "off"} value={n ?? ""}>

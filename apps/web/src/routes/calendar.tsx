@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 
-import type { ISODate } from "@dotyear/core";
 import {
   countryShortName,
   dateParts,
-  dayLook,
+  dayLooks,
   formatLong,
   MONTHS,
   MONTHS_SHORT,
@@ -51,11 +50,7 @@ function CalendarPage() {
   const [yearPicker, setYearPicker] = useState(false);
   const picking = useDayPicking(today, !desktop, desktop ? [today] : []);
 
-  const look = useCallback(
-    (date: ISODate) =>
-      dayLook(snap.days.get(date), snap.countriesByCode, snap.habitsById),
-    [snap],
-  );
+  const look = dayLooks(snap);
 
   const go = (next: { view?: View; year?: number; month?: number }) =>
     void navigate({ search: (s) => ({ ...s, ...next }), replace: true });
@@ -129,22 +124,33 @@ function CalendarPage() {
     </p>
   );
 
-  // Open the year on the current month.
-  useEffect(() => {
+  // Open the year on the current month, before the first paint.
+  useLayoutEffect(() => {
     if (view === "year" && year === now.year)
       document
         .querySelector(`[data-month="${now.month}"]`)
         ?.scrollIntoView({ block: "start" });
   }, [view, year, now.year, now.month]);
 
-  // Keep the picked days in view above the sheet.
+  // When the sheet opens over the picked day, nudge it up just enough to stay
+  // visible. Later taps change the pick without moving the page.
+  const sheetOpen = !desktop && picking.selection.length > 0;
+  const first = picking.selection[0];
+  const wasOpen = useRef(false);
   useEffect(() => {
-    if (!desktop && picking.selection.length && view === "year") {
-      document
-        .querySelector(`[data-date="${picking.selection[0]}"]`)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    if (sheetOpen && !wasOpen.current && first) {
+      const cell = document.querySelector(`[data-date="${first}"]`);
+      const scroller = cell?.closest(".overflow-y-auto");
+      if (cell && scroller) {
+        const sheetTop =
+          window.innerHeight - Math.min(560, window.innerHeight * 0.62);
+        const overlap = cell.getBoundingClientRect().bottom - (sheetTop - 16);
+        if (overlap > 0)
+          scroller.scrollBy({ top: overlap, behavior: "smooth" });
+      }
     }
-  }, [desktop, picking.selection, view]);
+    wasOpen.current = sheetOpen;
+  }, [sheetOpen, first]);
 
   if (desktop) {
     const title = selectionTitle(picking.selection);

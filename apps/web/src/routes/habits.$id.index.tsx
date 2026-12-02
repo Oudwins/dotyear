@@ -1,15 +1,13 @@
-import { useCallback, useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import type { ISODate } from "@dotyear/core";
 import {
   applyLog,
   dateParts,
-  dayLook,
+  dayLooks,
   deepen,
   habitFigures,
   habitLabels,
-  habitView,
+  snapshotViews,
 } from "@dotyear/core";
 
 import { DetailCalendar } from "~/components/detail";
@@ -25,15 +23,8 @@ function HabitPage() {
   const snap = useSnapshot();
   const today = useToday();
   const habit = snap.habitsById.get(id);
-  const view = useMemo(
-    () => (habit ? habitView(habit, snap.days.values(), today) : null),
-    [habit, snap.days, today],
-  );
-  const look = useCallback(
-    (date: ISODate) =>
-      dayLook(snap.days.get(date), snap.countriesByCode, snap.habitsById),
-    [snap],
-  );
+  const view = snapshotViews(snap, today).habits.get(id);
+  const look = dayLooks(snap);
 
   if (!snap.ready) return <Screen>{null}</Screen>;
   if (!habit || !view)

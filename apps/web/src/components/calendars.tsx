@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { memo } from "react";
 
 import type { DayLook, ISODate } from "@dotyear/core";
 import {
@@ -15,6 +16,7 @@ import {
 } from "@dotyear/core";
 
 import type { DayPicking } from "./picking";
+import { dayAttrs } from "./picking";
 import { cx, Dot, Flag } from "./primitives";
 
 /** What a day looks like on the "everything" calendars. */
@@ -45,8 +47,6 @@ export function YearCalendar({
   picking?: DayPicking;
   columns?: number;
 }) {
-  const { year: thisYear, month: thisMonth } = dateParts(today);
-  const tall = mode.kind === "all";
   return (
     <div
       className="grid gap-x-[18px] gap-y-4 select-none"
@@ -54,134 +54,152 @@ export function YearCalendar({
         gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
         touchAction: picking ? "pan-y" : undefined,
       }}
+      {...picking?.gridProps}
     >
-      {MONTHS_SHORT.map((name, i) => {
-        const month = i + 1;
-        const first = isoDate(year, month, 1);
-        const lead = weekday(first);
-        const dim = daysInMonth(year, month);
-        return (
-          <div key={name} data-month={month} className="scroll-mt-3">
-            <div
-              className={cx(
-                "display mb-[5px] ml-[3px] text-[14.5px] font-bold tracking-normal",
-                year === thisYear && month === thisMonth && "text-accent",
-              )}
-            >
-              {name}
-            </div>
-            <div className="grid grid-cols-7 gap-y-px">
-              {WEEKDAY_LETTERS.map((w, k) => (
-                <span
-                  key={`w${k}`}
-                  className="text-faint grid h-4 place-items-center text-[9.5px] font-bold"
-                >
-                  {w}
-                </span>
-              ))}
-              {Array.from({ length: lead }, (_, k) => (
-                <span key={`l${k}`} />
-              ))}
-              {Array.from({ length: dim }, (_, k) => {
-                const day = k + 1;
-                const date = isoDate(year, month, day);
-                const col = (lead + k) % 7;
-                const future = date > today;
-                const picked = picking?.isPicked(date);
-                let style: CSSProperties = {};
-                let inner = null;
-                let hit = false;
-                let bold = false;
-                if (!future && mode.kind === "all") {
-                  const look = mode.look(date);
-                  style.background = placesBackground(look);
-                  if (look.habits.length)
-                    inner = (
-                      <span className="absolute inset-x-0 bottom-0.5 flex justify-center gap-0.5">
-                        {look.habits.slice(0, 4).map((h) => (
-                          <Dot
-                            key={h.id}
-                            color={h.color}
-                            ring={h.ring}
-                            size={4}
-                          />
-                        ))}
-                      </span>
-                    );
-                } else if (!future && mode.kind === "hits") {
-                  hit = mode.has(date);
-                } else if (
-                  !future &&
-                  mode.kind === "country" &&
-                  mode.has(date)
-                ) {
-                  const prev =
-                    day > 1 && col > 0 && mode.has(addDays(date, -1));
-                  const next =
-                    day < dim &&
-                    col < 6 &&
-                    date < today &&
-                    mode.has(addDays(date, 1));
-                  style = {
-                    background: mode.tint,
-                    borderRadius: `${prev ? 0 : 4}px ${next ? 0 : 4}px ${next ? 0 : 4}px ${prev ? 0 : 4}px`,
-                  };
-                  bold = true;
-                }
-                if (picked) style.boxShadow = "inset 0 0 0 2px var(--accent)";
-                return (
-                  <span
-                    key={date}
-                    data-date={date}
-                    {...picking?.cellProps(date)}
-                    className={cx(
-                      "tabular relative grid justify-items-center rounded-[3px] text-[11px]",
-                      tall
-                        ? "h-[27px] content-start pt-0.5"
-                        : "h-[22px] place-items-center",
-                      future ? "text-[#C3CBCF]" : "text-ink",
-                      bold && "font-bold",
-                      picking && !future && "cursor-pointer",
-                    )}
-                    style={style}
-                  >
-                    {hit ? (
-                      <span
-                        className="grid size-[22px] place-items-center rounded-full font-bold text-white"
-                        style={{
-                          background:
-                            mode.kind === "hits" ? mode.color : undefined,
-                        }}
-                      >
-                        {day}
-                      </span>
-                    ) : (
-                      <span
-                        className={cx(
-                          "grid place-items-center",
-                          date === today &&
-                            "size-[22px] rounded-full font-extrabold",
-                        )}
-                        style={
-                          date === today
-                            ? { boxShadow: "inset 0 0 0 1.5px var(--ink)" }
-                            : undefined
-                        }
-                      >
-                        {day}
-                      </span>
-                    )}
-                    {inner}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
+      {MONTHS_SHORT.map((name, i) => (
+        <YearMonth
+          key={name}
+          name={name}
+          year={year}
+          month={i + 1}
+          today={today}
+          mode={mode}
+          interactive={picking !== undefined}
+          picked={picking?.pickedIn(year, i + 1) ?? ""}
+        />
+      ))}
     </div>
   );
 }
+
+/** One small month. Memoized: picking days elsewhere doesn't redraw it. */
+const YearMonth = memo(function YearMonth({
+  name,
+  year,
+  month,
+  today,
+  mode,
+  interactive,
+  picked,
+}: {
+  name: string;
+  year: number;
+  month: number;
+  today: ISODate;
+  mode: YearMode;
+  interactive: boolean;
+  picked: string;
+}) {
+  const { year: thisYear, month: thisMonth } = dateParts(today);
+  const tall = mode.kind === "all";
+  const pickedDays = new Set(picked ? picked.split(",") : []);
+  const first = isoDate(year, month, 1);
+  const lead = weekday(first);
+  const dim = daysInMonth(year, month);
+  return (
+    <div key={name} data-month={month} className="offscreen-skip scroll-mt-3">
+      <div
+        className={cx(
+          "display mb-[5px] ml-[3px] text-[14.5px] font-bold tracking-normal",
+          year === thisYear && month === thisMonth && "text-accent",
+        )}
+      >
+        {name}
+      </div>
+      <div className="grid grid-cols-7 gap-y-px">
+        {WEEKDAY_LETTERS.map((w, k) => (
+          <span
+            key={`w${k}`}
+            className="text-faint grid h-4 place-items-center text-[9.5px] font-bold"
+          >
+            {w}
+          </span>
+        ))}
+        {Array.from({ length: lead }, (_, k) => (
+          <span key={`l${k}`} />
+        ))}
+        {Array.from({ length: dim }, (_, k) => {
+          const day = k + 1;
+          const date = isoDate(year, month, day);
+          const col = (lead + k) % 7;
+          const future = date > today;
+          const isPicked = pickedDays.has(date);
+          let style: CSSProperties = {};
+          let inner = null;
+          let hit = false;
+          let bold = false;
+          if (!future && mode.kind === "all") {
+            const look = mode.look(date);
+            style.background = placesBackground(look);
+            if (look.habits.length)
+              inner = (
+                <span className="absolute inset-x-0 bottom-0.5 flex justify-center gap-0.5">
+                  {look.habits.slice(0, 4).map((h) => (
+                    <Dot key={h.id} color={h.color} ring={h.ring} size={4} />
+                  ))}
+                </span>
+              );
+          } else if (!future && mode.kind === "hits") {
+            hit = mode.has(date);
+          } else if (!future && mode.kind === "country" && mode.has(date)) {
+            const prev = day > 1 && col > 0 && mode.has(addDays(date, -1));
+            const next =
+              day < dim &&
+              col < 6 &&
+              date < today &&
+              mode.has(addDays(date, 1));
+            style = {
+              background: mode.tint,
+              borderRadius: `${prev ? 0 : 4}px ${next ? 0 : 4}px ${next ? 0 : 4}px ${prev ? 0 : 4}px`,
+            };
+            bold = true;
+          }
+          if (isPicked) style.boxShadow = "inset 0 0 0 2px var(--accent)";
+          return (
+            <span
+              key={date}
+              data-date={date}
+              {...(interactive ? dayAttrs(date, today) : {})}
+              className={cx(
+                "tabular relative grid justify-items-center rounded-[3px] text-[11px]",
+                tall
+                  ? "h-[27px] content-start pt-0.5"
+                  : "h-[22px] place-items-center",
+                future ? "text-[#C3CBCF]" : "text-ink",
+                bold && "font-bold",
+                interactive && !future && "cursor-pointer",
+              )}
+              style={style}
+            >
+              {hit ? (
+                <span
+                  className="grid size-[22px] place-items-center rounded-full font-bold text-white"
+                  style={{
+                    background: mode.kind === "hits" ? mode.color : undefined,
+                  }}
+                >
+                  {day}
+                </span>
+              ) : date === today ? (
+                <span
+                  className="grid size-[22px] place-items-center rounded-full font-extrabold"
+                  style={{ boxShadow: "inset 0 0 0 1.5px var(--ink)" }}
+                >
+                  {day}
+                </span>
+              ) : (
+                // Plain days are just text: one element per day keeps a
+                // whole year cheap to lay out.
+                day
+              )}
+              {inner}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+});
 
 /** Phone month grid: dots for habits, a band for where you were. */
 export function MonthGrid({
@@ -215,6 +233,7 @@ export function MonthGrid({
       <div
         className="grid grid-cols-7 gap-y-0.5"
         style={{ touchAction: picking ? "none" : undefined }}
+        {...picking?.gridProps}
       >
         {cells.map(({ date, inMonth }, k) => {
           const future = date > today;
@@ -249,7 +268,7 @@ export function MonthGrid({
           return (
             <div
               key={date}
-              {...picking?.cellProps(date)}
+              {...(picking ? dayAttrs(date, today) : {})}
               className={cx(
                 "relative flex h-[50px] flex-col items-center rounded-xl pt-[5px]",
                 picking && !future && "cursor-pointer",
@@ -336,7 +355,11 @@ export function DesktopMonth({
           </span>
         ))}
       </div>
-      <div className="grid flex-1 grid-cols-7" style={{ gridAutoRows: "1fr" }}>
+      <div
+        className="grid flex-1 grid-cols-7"
+        style={{ gridAutoRows: "1fr" }}
+        {...picking.gridProps}
+      >
         {cells.map(({ date, inMonth }, k) => {
           const future = date > today;
           const l = future ? { places: [], habits: [] } : look(date);
@@ -353,7 +376,7 @@ export function DesktopMonth({
           return (
             <div
               key={date}
-              {...picking.cellProps(date)}
+              {...dayAttrs(date, today)}
               className={cx(
                 "border-line relative flex min-h-0 flex-col gap-[5px] border-r border-b px-2.5 py-2 [&:nth-child(7n)]:border-r-0",
                 k >= cells.length - 7 && "border-b-0",

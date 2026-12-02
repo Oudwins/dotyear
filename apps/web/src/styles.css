@@ -71,3 +71,71 @@
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }
+
+/* Heatmap squares (markup built in heatmap.tsx). */
+.hm > i {
+  display: block;
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 1.5px;
+}
+.hm-lg > i {
+  border-radius: 2.5px;
+}
+.hm > .hm-f {
+  box-shadow: inset 0 0 0 1px var(--empty);
+}
+.hm > .hm-t {
+  z-index: 1;
+  box-shadow:
+    0 0 0 1.5px var(--app),
+    0 0 0 3px var(--ink);
+}
+.hm-pick > .hm-d {
+  cursor: pointer;
+}
+.hm > .hm-d:hover {
+  z-index: 2;
+  box-shadow:
+    0 0 0 1.5px #fff,
+    0 0 0 3px var(--accent);
+}
+
+@layer base {
+  html {
+    /* No double-tap zoom delay, no grey flash on tap. */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Sheets slide up and fade in; they snap when motion is reduced. */
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes dim-in {
+  from {
+    opacity: 0;
+  }
+}
+.sheet-in {
+  animation: sheet-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.dim-in {
+  animation: dim-in 160ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-in,
+  .dim-in {
+    animation: none;
+  }
+}
+
+/* Months and cards off screen skip layout and paint until scrolled to. */
+.offscreen-skip {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
+}

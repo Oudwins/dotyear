@@ -91,8 +91,8 @@ export function Toggle({
       )}
     >
       <span
-        className="absolute top-0.5 size-[27px] rounded-full bg-white shadow transition-all"
-        style={{ left: on ? 22 : 2 }}
+        className="absolute top-0.5 left-0.5 size-[27px] rounded-full bg-white shadow transition-transform duration-200 motion-reduce:transition-none"
+        style={{ transform: on ? "translateX(20px)" : undefined }}
       />
     </button>
   );
@@ -173,7 +173,7 @@ export function Stepper({
           const n = Number(e.target.value.replace(/\D/g, ""));
           if (Number.isFinite(n) && n > 0) onChange(clamp(n));
         }}
-        className="display border-line h-8 w-14 border-x bg-transparent text-center text-lg font-bold outline-none"
+        className="display border-line h-8 w-14 rounded-md border-x bg-transparent text-center text-lg font-bold"
       />
       <button
         type="button"

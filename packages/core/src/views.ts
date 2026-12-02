@@ -161,11 +161,11 @@ export function snapshotViews(snap: SnapshotLike, today: ISODate) {
 
 /** How each day looks on the calendars, worked out once per data change. */
 export function dayLooks(snap: SnapshotLike) {
-  const looks = cached(snap, "looks", () => {
-    const out = new Map<ISODate, DayLook>();
+  // The same function until the data changes, so memoized views can rely on it.
+  return cached(snap, "looks", () => {
+    const looks = new Map<ISODate, DayLook>();
     for (const [date, day] of snap.days)
-      out.set(date, dayLook(day, snap.countriesByCode, snap.habitsById));
-    return out;
+      looks.set(date, dayLook(day, snap.countriesByCode, snap.habitsById));
+    return (date: ISODate) => looks.get(date) ?? NO_LOOK;
   });
-  return (date: ISODate) => looks.get(date) ?? NO_LOOK;
 }

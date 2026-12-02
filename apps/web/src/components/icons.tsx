@@ -2,6 +2,7 @@ import type { SVGProps } from "react";
 
 type P = SVGProps<SVGSVGElement>;
 const base = {
+  "aria-hidden": true,
   fill: "none",
   stroke: "currentColor",
   strokeLinecap: "round",

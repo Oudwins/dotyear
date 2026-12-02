@@ -35,7 +35,7 @@ import {
 } from "./primitives";
 import { EditRow } from "./shell";
 
-const select = "max-w-[60%] bg-transparent text-right font-bold outline-none";
+const select = "max-w-[60%] bg-transparent text-right font-bold rounded-md";
 
 /**
  * Edit one rule: presets, aim, days, when it's crossed, the period, which
@@ -119,7 +119,7 @@ export function RuleEditor({
             id="rule-name"
             value={rule.name}
             onChange={(e) => set({ name: e.target.value })}
-            className="min-w-0 flex-1 bg-transparent text-right font-bold outline-none"
+            className="min-w-0 flex-1 rounded-md bg-transparent text-right font-bold"
           />
         </FieldRow>
         <FieldRow label="Days">
@@ -199,7 +199,7 @@ export function RuleEditor({
                     ),
                   })
                 }
-                className="bg-transparent font-bold outline-none"
+                className="rounded-md bg-transparent font-bold"
               >
                 {Array.from({ length: startDaysIn(start.month) }, (_, i) => (
                   <option key={i} value={i + 1}>
@@ -215,7 +215,7 @@ export function RuleEditor({
                     period: yearStartPeriod(Number(e.target.value), start.day),
                   })
                 }
-                className="bg-transparent font-bold outline-none"
+                className="rounded-md bg-transparent font-bold"
               >
                 {MONTH_CHOICES.map((m) => (
                   <option key={m.value} value={m.value}>
@@ -282,7 +282,7 @@ export function RuleEditor({
                 value={rule.validFrom ?? ""}
                 max={rule.validTo ?? undefined}
                 onChange={(e) => set({ validFrom: e.target.value || null })}
-                className="bg-transparent text-right font-bold outline-none"
+                className="rounded-md bg-transparent text-right font-bold"
               />
             </FieldRow>
             <FieldRow label="Until" htmlFor="rule-to">
@@ -292,7 +292,7 @@ export function RuleEditor({
                 value={rule.validTo ?? ""}
                 min={rule.validFrom ?? undefined}
                 onChange={(e) => set({ validTo: e.target.value || null })}
-                className="bg-transparent text-right font-bold outline-none"
+                className="rounded-md bg-transparent text-right font-bold"
               />
             </FieldRow>
           </>
@@ -328,7 +328,7 @@ export function RuleEditor({
         onChange={(e) => set({ note: e.target.value })}
         placeholder="Anything this rule can't express, like extra conditions or where you checked it"
         rows={3}
-        className="bg-surface placeholder:text-faint w-full rounded-[14px] px-3.5 py-3 text-sm outline-none"
+        className="bg-surface placeholder:text-faint w-full rounded-[14px] rounded-md px-3.5 py-3 text-sm"
       />
       <p className="text-muted px-1 pt-1.5 text-[13px]">
         Rules change and depend on your situation, so check them for yourself.
@@ -356,12 +356,12 @@ export function RuleEditor({
     <div
       className={cx(
         "fixed inset-0 z-40",
-        desktop && "grid place-items-center bg-[rgba(17,32,38,.42)]",
+        desktop && "dim-in grid place-items-center bg-[rgba(17,32,38,.42)]",
       )}
     >
       <div
         className={cx(
-          "no-scrollbar bg-app overflow-y-auto px-4 pb-8",
+          "no-scrollbar bg-app sheet-in overflow-y-auto overscroll-contain px-4 pb-8",
           desktop
             ? "max-h-[90vh] w-[560px] rounded-[22px] pt-3 shadow-2xl"
             : "h-full pt-[max(12px,env(safe-area-inset-top))]",

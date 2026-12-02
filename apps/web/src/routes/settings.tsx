@@ -52,7 +52,7 @@ function SettingsForm() {
   };
 
   const input =
-    "min-w-0 flex-1 bg-transparent text-right font-bold outline-none placeholder:font-normal placeholder:text-faint";
+    "min-w-0 flex-1 bg-transparent text-right font-bold rounded-md placeholder:font-normal placeholder:text-faint";
 
   return (
     <Screen narrow>

@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 
 import {
-  countryView,
   dateParts,
   habitShortCount,
-  habitView,
+  snapshotViews,
   SWATCHES,
 } from "@dotyear/core";
 
@@ -96,14 +95,9 @@ function Sidebar({ onAdd }: { onAdd: () => void }) {
   const snap = useSnapshot();
   const today = useToday();
   const { status } = useSync();
-  const habits = useMemo(
-    () => snap.habits.map((h) => habitView(h, snap.days.values(), today)),
-    [snap, today],
-  );
-  const countries = useMemo(
-    () => snap.countries.map((c) => countryView(c, snap.days.values(), today)),
-    [snap, today],
-  );
+  const views = snapshotViews(snap, today);
+  const habits = [...views.habits.values()];
+  const countries = [...views.countries.values()];
   const brand = [...snap.habits.map((h) => h.color), ...SWATCHES].slice(0, 4);
   const nav =
     "flex items-center gap-2.5 rounded-[10px] p-2 text-[14.5px] font-semibold text-muted hover:bg-white/60 [&.active]:bg-white [&.active]:text-ink";
