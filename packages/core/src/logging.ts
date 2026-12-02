@@ -159,3 +159,69 @@ export function selectionTitle(selection: ISODate[]) {
 export function asksMidnight(countries: Country[]) {
   return countries.some((c) => c.rules.some((r) => r.dayCounts === "midnight"));
 }
+
+/**
+ * Three-way merge of a day changed in two places (two devices, or this
+ * device and a sync that arrived mid-save). A place or habit stays if both
+ * sides have it, or if one side added it; removing it on either side wins
+ * over leaving it alone. Without a common base, both sides are unioned.
+ */
+export function mergeDays(base: Day | undefined, a: Day, b: Day): Day {
+  const merge = (x: string[], y: string[], o: string[] | undefined) =>
+    [...new Set([...x, ...y])].filter(
+      (v) => (x.includes(v) && y.includes(v)) || !o?.includes(v),
+    );
+  const places = merge(a.places, b.places, base?.places);
+  const day: Day = {
+    date: a.date,
+    places,
+    habits: merge(a.habits, b.habits, base?.habits),
+  };
+  const midnight =
+    a.midnight !== base?.midnight ? a.midnight : (b.midnight ?? a.midnight);
+  if (midnight && places.includes(midnight) && places.length > 1)
+    day.midnight = midnight;
+  return day;
+}
+
+/** "3 of 14 days" next to an item on some of the picked days. */
+export function partialCount(
+  n: number,
+  total: number,
+  change: boolean | undefined,
+) {
+  return total > 1 && n > 0 && n < total && change === undefined
+    ? `${n} of ${total} days`
+    : null;
+}
+
+/**
+ * The midnight question in the log sheet: asked only when a rule counts at
+ * midnight and the picked days end up in more than one place. Saving needs
+ * an answer then.
+ */
+export function midnightQuestion(
+  countries: Country[],
+  days: ReadonlyMap<ISODate, Day>,
+  selection: ISODate[],
+  ticked: CountryCode[],
+  changes: LogChanges,
+) {
+  const ask = asksMidnight(countries) && ticked.length > 1;
+  const stored = selection.map((d) => days.get(d)?.midnight);
+  const shared =
+    stored[0] && stored.every((m) => m === stored[0]) ? stored[0] : undefined;
+  const answer =
+    changes.midnight ??
+    (shared && ticked.includes(shared) ? shared : undefined);
+  return {
+    ask,
+    answer,
+    missing: ask && !answer,
+    prompt: "Where were you at midnight? One of your rules counts that way.",
+  };
+}
+
+/** "This day counts for both." when one day has two places ticked. */
+export const countsForBoth = (ticked: number, total: number) =>
+  ticked === 2 && total === 1 ? "This day counts for both." : null;

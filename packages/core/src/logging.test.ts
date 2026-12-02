@@ -12,9 +12,12 @@ import {
   applyLog,
   emptyChanges,
   itemState,
+  mergeDays,
+  midnightQuestion,
   selectionCounts,
   selectionTitle,
 } from "./logging";
+import { makeRule } from "./model";
 import { yearStrips } from "./views";
 
 const days = mockDays({ gym: ["2026-11-02", "2026-11-03", "2026-11-05"] });
@@ -102,5 +105,57 @@ describe("year picker", () => {
     expect(strips.map((s) => s.year)).toEqual([2024, 2025, 2026]);
     expect(strips[0]?.months[2]).toBe(true);
     expect(strips[1]?.any).toBe(false);
+  });
+});
+
+describe("merging a day changed in two places", () => {
+  const base = { date: "2026-12-03", places: ["ES"], habits: ["gym"] };
+  it("keeps additions from both sides and removals from either", () => {
+    const a = { ...base, places: ["ES", "PT"] }; // added Portugal
+    const b = { ...base, habits: [] }; // removed gym
+    expect(mergeDays(base, a, b)).toEqual({
+      date: base.date,
+      places: ["ES", "PT"],
+      habits: [],
+    });
+  });
+  it("unions both sides without a common base", () => {
+    const a = { date: base.date, places: ["ES"], habits: [] };
+    const b = { date: base.date, places: [], habits: ["gym"] };
+    expect(mergeDays(undefined, a, b)).toEqual({
+      date: base.date,
+      places: ["ES"],
+      habits: ["gym"],
+    });
+  });
+});
+
+describe("midnight question", () => {
+  const countries = [
+    {
+      code: "GB",
+      color: "#000",
+      createdAt: "2026-01-01",
+      rules: [{ ...makeRule("tax", "GB"), dayCounts: "midnight" as const }],
+    },
+  ];
+  it("needs an answer when a day ends up in two places", () => {
+    const q = midnightQuestion(
+      countries,
+      new Map(),
+      ["2026-12-01"],
+      ["GB", "FR"],
+      emptyChanges(),
+    );
+    expect(q.ask).toBe(true);
+    expect(q.missing).toBe(true);
+    const answered = midnightQuestion(
+      countries,
+      new Map(),
+      ["2026-12-01"],
+      ["GB", "FR"],
+      { ...emptyChanges(), midnight: "GB" },
+    );
+    expect(answered.missing).toBe(false);
   });
 });

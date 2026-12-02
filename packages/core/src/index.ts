@@ -4,6 +4,7 @@
  */
 export * from "./countries";
 export * from "./dates";
+export * from "./editor";
 export * from "./habits";
 export * from "./logging";
 export * from "./model";

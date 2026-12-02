@@ -5,7 +5,7 @@ import replication from "pouchdb-replication";
 import type { CountryCode } from "./countries";
 import type { ISODate } from "./dates";
 import type { Country, Day, Habit } from "./model";
-import { dayChanged, isEmptyDay } from "./logging";
+import { dayChanged, isEmptyDay, mergeDays } from "./logging";
 
 // Register once: hot reloads can evaluate this module again with the same PouchDB.
 if (!("replicate" in PouchDB.prototype))
@@ -167,21 +167,89 @@ export function createStore(options: StoreOptions) {
 
   let feed: PouchDB.Core.Changes<Doc> | null = null;
   const ready = (async () => {
-    const all = await db.allDocs({ include_docs: true });
+    const all = await db.allDocs({
+      include_docs: true,
+      conflicts: true,
+      update_seq: true,
+    });
     for (const row of all.rows) if (row.doc) apply(row.doc as StoredDoc);
     snapshot = build(true);
     listeners.forEach((l) => l());
+    for (const row of all.rows)
+      if (row.doc?._conflicts?.length) void resolveConflicts(row.id);
+    // Start where allDocs left off so nothing synced in between is missed.
     feed = db
-      .changes({ since: "now", live: true, include_docs: true })
+      .changes({
+        since: all.update_seq ?? "now",
+        live: true,
+        include_docs: true,
+        conflicts: true,
+      })
       .on("change", (change) => {
         if (change.deleted) apply({ _id: change.id, _deleted: true });
         else if (change.doc) apply(change.doc as StoredDoc);
+        if (change.doc?._conflicts?.length) void resolveConflicts(change.id);
         publish();
       });
   })();
 
+  const asDay = (doc: object | null | undefined) =>
+    doc && !("_deleted" in doc && doc._deleted)
+      ? (strip(doc) as Day)
+      : undefined;
+
+  /**
+   * Two devices changed the same doc before syncing. Days are merged (see
+   * mergeDays) into the winning revision; for habits and countries the
+   * winning revision stays. Losing revisions are deleted. Writing only when
+   * the merge differs from the winner lets devices settle on one result.
+   */
+  const resolving = new Set<string>();
+  async function resolveConflicts(id: string) {
+    if (resolving.has(id)) return;
+    resolving.add(id);
+    try {
+      const winner = await db.get(id, { conflicts: true, revs: true });
+      const losers = winner._conflicts ?? [];
+      if (!losers.length) return;
+      const history = (d: { _revisions?: { start: number; ids: string[] } }) =>
+        (d._revisions?.ids ?? []).map(
+          (rid, i) => `${(d._revisions?.start ?? 0) - i}-${rid}`,
+        );
+      const winnerRevs = new Set(history(winner));
+      let merged = asDay(winner);
+      const deletes: WriteDoc[] = [];
+      for (const rev of losers) {
+        const loser = await db.get(id, { rev, revs: true });
+        deletes.push({ _id: id, _rev: rev, _deleted: true });
+        if (!id.startsWith("day:")) continue;
+        const common = history(loser).find((r) => winnerRevs.has(r));
+        const base = common
+          ? asDay(await db.get(id, { rev: common }).catch(() => null))
+          : undefined;
+        const theirs = asDay(loser);
+        if (merged && theirs) merged = mergeDays(base, merged, theirs);
+      }
+      const docs: WriteDoc[] = [...deletes];
+      if (merged && dayChanged(asDay(winner), merged))
+        docs.unshift({ ...merged, _id: id, _rev: winner._rev, type: "day" });
+      await db.bulkDocs(docs as PouchDB.Core.PutDocument<Doc>[]);
+    } catch {
+      // Another device may have resolved it first; the next change retries.
+    } finally {
+      resolving.delete(id);
+    }
+  }
+
   async function write(docs: WriteDoc[]) {
     if (!docs.length) return;
+    // What each day looked like before this change, for merging on conflict.
+    const bases = new Map(
+      docs.map((d) => [
+        d._id,
+        d._id.startsWith("day:") ? days.get(d._id.slice(4)) : undefined,
+      ]),
+    );
     const withRevs = docs.map((d) => ({ ...d, _rev: revs.get(d._id) }));
     const results = await db.bulkDocs(
       withRevs as PouchDB.Core.PutDocument<Doc>[],
@@ -194,15 +262,25 @@ export function createStore(options: StoreOptions) {
         apply({ ...doc, _rev: r.rev } as StoredDoc);
       } else if ("status" in r && r.status === 409) retry.push(doc);
     });
-    // Conflicts: someone else changed the doc (e.g. through sync). Take their
-    // revision and write ours on top.
+    // Someone else changed the doc meanwhile (e.g. through sync). Days get
+    // our change merged into theirs; habits and countries take ours.
     for (const doc of retry) {
       const latest = await db.get(doc._id).catch(() => null);
-      const res = await db.put({
-        ...doc,
-        _rev: latest?._rev,
-      } as PouchDB.Core.PutDocument<Doc>);
-      apply({ ...doc, _rev: res.rev } as StoredDoc);
+      let next: WriteDoc = { ...doc, _rev: latest?._rev };
+      if (doc._id.startsWith("day:")) {
+        const date = doc._id.slice(4);
+        const empty: Day = { date, places: [], habits: [] };
+        const merged = mergeDays(
+          bases.get(doc._id),
+          asDay(doc) ?? empty,
+          asDay(latest) ?? empty,
+        );
+        next = isEmptyDay(merged)
+          ? { _id: doc._id, _rev: latest?._rev, _deleted: true }
+          : { ...merged, _id: doc._id, _rev: latest?._rev, type: "day" };
+      }
+      const res = await db.put(next as PouchDB.Core.PutDocument<Doc>);
+      apply({ ...next, _rev: res.rev } as StoredDoc);
     }
     publish();
   }
@@ -243,9 +321,20 @@ export function createStore(options: StoreOptions) {
     try {
       await remote.info();
     } catch (err) {
-      if (mine === generation)
+      if (mine !== generation) return;
+      const status = (err as { status?: number } | null)?.status;
+      // A wrong password or URL won't fix itself. Anything else (offline,
+      // server down) keeps retrying in the background.
+      if (
+        status === 400 ||
+        status === 401 ||
+        status === 403 ||
+        status === 404
+      ) {
         setStatus({ state: "error", error: syncErrorMessage(err) });
-      return;
+        return;
+      }
+      setStatus({ state: "offline", error: syncErrorMessage(err) });
     }
     if (mine !== generation) return;
     handler = db

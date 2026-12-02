@@ -80,7 +80,8 @@ export function habitStats(
 
   let count: number | null;
   if (lastNum !== undefined) count = T - lastNum;
-  else count = habit.kind === "avoid" ? Math.max(0, T - created) : null;
+  // Never logged: "days without" runs from the day the habit was added.
+  else count = habit.kind === "avoid" ? Math.max(0, T - created + 1) : null;
 
   const gaps = nums.slice(1).map((n, i) => n - (nums[i] ?? n));
   const usualGap = gaps.length
@@ -109,7 +110,7 @@ export function habitStats(
     due:
       habit.kind === "do" &&
       habit.remindAfter !== null &&
-      (count === null || count >= habit.remindAfter),
+      (count ?? T - created) >= habit.remindAfter,
     timesInYear: dates.filter((d) => dateParts(d).year === year).length,
     usualGap,
     longestGap,

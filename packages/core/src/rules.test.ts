@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Rule } from "./model";
+import { ruleProblems, yearStartPeriod } from "./editor";
 import { mockDays, TODAY } from "./fixtures.test-util";
 import { makeRule } from "./model";
 import { countryPresence, presenceLine } from "./places";
@@ -12,6 +13,7 @@ import {
   ruleSummary,
   ruleTarget,
   ruleWording,
+  stayAdvice,
 } from "./rules";
 
 const days = mockDays();
@@ -249,5 +251,49 @@ describe("presence", () => {
     expect(es.inYear(2026)).toBe(141);
     const pt = countryPresence("PT", list, TODAY);
     expect(presenceLine(pt, TODAY)).toBe("Last here 14 Nov");
+  });
+});
+
+describe("review fixes", () => {
+  it("doesn't project days after the rule's end date", () => {
+    const goal = rule(
+      { aim: "reach", days: 19, crossedAt: "at-least", validTo: "2026-12-10" },
+      "FR",
+    );
+    const { status, forecast } = evaluateRule(goal, list, TODAY);
+    // 2 Dec to 10 Dec is only 9 days, so 19 can't be reached before it ends.
+    expect(status.earliestReach).toBeNull();
+    expect(status.deadline).toBe("2026-12-10");
+    expect(status.state).toBe("behind");
+    expect(forecast("2026-12-31").count).toBe(10); // 1 to 10 Dec
+  });
+
+  it("says arriving today would cross a full limit", () => {
+    const { status } = evaluateRule(
+      rule({ days: 58, period: { kind: "rolling", days: 365 } }, "TH"),
+      list,
+      TODAY,
+    );
+    expect(status.left).toBe(0);
+    expect(status.crossesToday).toBe(true);
+    expect(status.canStayUntil).toBeNull();
+    expect(stayAdvice(status, TODAY)).toBe("Arriving today would cross it.");
+  });
+
+  it("finds rules that can't be saved", () => {
+    expect(ruleProblems(rule({}))).toEqual([]);
+    expect(ruleProblems(rule({ name: " ", countries: [] }))).toHaveLength(2);
+    expect(
+      ruleProblems(
+        rule({ days: 90, period: { kind: "rolling", days: 60 } }),
+      )[0],
+    ).toMatch(/can't fit/);
+    expect(
+      ruleProblems(rule({ period: { kind: "year", starts: "04-31" } })),
+    ).toEqual(["The year can't start on that date."]);
+    expect(
+      ruleProblems(rule({ validFrom: "2026-05-01", validTo: "2026-04-01" })),
+    ).toHaveLength(1);
+    expect(yearStartPeriod(2, 31)).toEqual({ kind: "year", starts: "02-28" });
   });
 });

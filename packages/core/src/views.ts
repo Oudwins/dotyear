@@ -93,3 +93,25 @@ export function dayLook(
     }),
   };
 }
+
+/** The countries and habits on the calendar's key: those logged in the year. */
+export function yearKey(
+  snap: {
+    days: ReadonlyMap<string, Day>;
+    countries: Country[];
+    habits: Habit[];
+  },
+  year: number,
+) {
+  const inYear = [...snap.days.values()].filter(
+    (d) => dateParts(d.date).year === year,
+  );
+  return {
+    countries: snap.countries.filter((c) =>
+      inYear.some((d) => d.places.includes(c.code)),
+    ),
+    habits: snap.habits.filter((h) =>
+      inYear.some((d) => d.habits.includes(h.id)),
+    ),
+  };
+}

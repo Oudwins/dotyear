@@ -110,8 +110,9 @@ describe("store", () => {
       username: "a",
       password: "b",
     });
-    expect(store.sync.getStatus().state).toBe("error");
-    expect(store.sync.getStatus().error).toMatch(/reach the server/);
+    // Unreachable isn't fatal: it keeps retrying in the background.
+    expect(["offline", "syncing"]).toContain(store.sync.getStatus().state);
+    expect(store.sync.getStatus().error ?? "").toMatch(/reach the server|^$/);
     const all = await store.db.allDocs();
     expect(all.rows).toHaveLength(0); // _local docs never replicate or list
     await closeAll();
@@ -120,5 +121,29 @@ describe("store", () => {
     expect(again.sync.getConfig().url).toBe("http://127.0.0.1:9/dotyear");
     await again.sync.setConfig({ ...again.sync.getConfig(), enabled: false });
     expect(again.sync.getStatus().state).toBe("off");
+  });
+
+  it("merges a day changed on two devices before they synced", async () => {
+    const a = make("device-a");
+    const b = make("device-b");
+    await Promise.all([a.ready, b.ready]);
+    await a.saveDays([{ date: "2026-12-03", places: ["ES"], habits: ["gym"] }]);
+    await a.db.replicate.to(b.db);
+    await tick();
+    // Offline edits on both: A adds Portugal, B removes gym.
+    await a.saveDays([
+      { date: "2026-12-03", places: ["ES", "PT"], habits: ["gym"] },
+    ]);
+    await b.saveDays([{ date: "2026-12-03", places: ["ES"], habits: [] }]);
+    for (let i = 0; i < 3; i++) {
+      await a.db.sync(b.db);
+      await tick();
+      await tick();
+    }
+    const expected = { date: "2026-12-03", places: ["ES", "PT"], habits: [] };
+    expect(a.getSnapshot().days.get("2026-12-03")).toEqual(expected);
+    expect(b.getSnapshot().days.get("2026-12-03")).toEqual(expected);
+    const doc = await a.db.get("day:2026-12-03", { conflicts: true });
+    expect(doc._conflicts ?? []).toEqual([]);
   });
 });

@@ -52,7 +52,9 @@ describe("something I do", () => {
     const s = habitStats(mom, [], TODAY);
     expect(s.count).toBeNull();
     expect(s.lastLine).toBe("Not done yet");
+    // Due only once the reminder's days have passed since it was added.
     expect(s.due).toBe(true);
+    expect(habitStats({ ...mom, createdAt: TODAY }, [], TODAY).due).toBe(false);
   });
 
   it("flags it once the reminder is due", () => {
@@ -87,7 +89,8 @@ describe("something I'm cutting out", () => {
 
   it("counts from when it was added when nothing is logged", () => {
     const s = habitStats({ ...alcohol, createdAt: "2026-11-21" }, [], TODAY);
-    expect(s.count).toBe(10);
+    expect(s.count).toBe(11);
+    expect(s.currentStreak).toBe(s.longestStreak);
     expect(s.lastLine).toBe("Nothing logged yet");
   });
 });

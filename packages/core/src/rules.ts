@@ -6,6 +6,7 @@ import {
   formatFull,
   formatMonthDay,
   formatShort,
+  formatShortIn,
   fromDayNum,
   isoDate,
   toDayNum,
@@ -101,6 +102,8 @@ export interface RuleStatus {
   dropOuts: { from: ISODate; to: ISODate; count: number }[];
   /** Limits: if you're there every day from today, the last day before crossing it. Null if it never comes. */
   canStayUntil: ISODate | null;
+  /** Limits: you're not there today, and arriving today would already cross it. */
+  crossesToday: boolean;
   /** Year periods: staying to `canStayUntil` doesn't cross it before the reset. */
   safeUntilReset: boolean;
   /** Goals: the earliest date you could reach it being there every day from tomorrow. */
@@ -121,9 +124,15 @@ export function evaluateRule(rule: Rule, days: Iterable<Day>, today: ISODate) {
   const target = ruleTarget(rule);
   const isLimit = rule.aim === "stay-under";
 
+  // Projected days only count while the rule is in force.
+  const validFrom = rule.validFrom ? toDayNum(rule.validFrom) : -Infinity;
+  const validTo = rule.validTo ? toDayNum(rule.validTo) : Infinity;
   const countAt = (d: number, extra?: [number, number]) => {
     const has = (n: number) =>
-      counted.has(n) || (extra !== undefined && n >= extra[0] && n <= extra[1]);
+      counted.has(n) ||
+      (extra !== undefined &&
+        n >= Math.max(extra[0], validFrom) &&
+        n <= Math.min(extra[1], validTo));
     let from: number;
     if (period.kind === "year") from = yearStart(period.starts, d);
     else if (period.kind === "rolling") from = d - period.days + 1;
@@ -189,6 +198,7 @@ export function evaluateRule(rule: Rule, days: Iterable<Day>, today: ISODate) {
       : [];
 
   let canStayUntil: ISODate | null = null;
+  let crossesToday = false;
   let safeUntilReset = false;
   let earliestReach: ISODate | null = null;
   let spare: number | null = null;
@@ -198,7 +208,8 @@ export function evaluateRule(rule: Rule, days: Iterable<Day>, today: ISODate) {
   if (isLimit) {
     if (used <= target) {
       const crossing = firstDay(T, horizon, (d) => countAt(d, [T, d]) > target);
-      if (crossing !== null) canStayUntil = fromDayNum(crossing - 1);
+      if (crossing === T) crossesToday = true;
+      else if (crossing !== null) canStayUntil = fromDayNum(crossing - 1);
       else if (period.kind === "year") {
         canStayUntil = fromDayNum(horizon);
         safeUntilReset = true;
@@ -215,15 +226,17 @@ export function evaluateRule(rule: Rule, days: Iterable<Day>, today: ISODate) {
     if (used < target) {
       const reach = firstDay(
         T + 1,
-        horizon,
+        Math.min(horizon, validTo),
         (d) => countAt(d, [T + 1, d]) >= target,
       );
       earliestReach = reach === null ? null : fromDayNum(reach);
     }
-    deadline =
-      period.kind === "year"
-        ? fromDayNum(yearEnd(period.starts, T))
-        : (rule.validTo ?? null);
+    // The end of the period, or the rule's end date if that comes first.
+    const end = Math.min(
+      period.kind === "year" ? yearEnd(period.starts, T) : Infinity,
+      validTo,
+    );
+    deadline = Number.isFinite(end) ? fromDayNum(end) : null;
     if (deadline && used < target) {
       spare =
         earliestReach && earliestReach <= deadline
@@ -256,6 +269,7 @@ export function evaluateRule(rule: Rule, days: Iterable<Day>, today: ISODate) {
     lastStay,
     dropOuts,
     canStayUntil,
+    crossesToday,
     safeUntilReset,
     earliestReach,
     spare,
@@ -420,6 +434,7 @@ export function ruleAside(
 export function stayAdvice(s: RuleStatus, today: ISODate) {
   if (!s.isLimit || !s.inForce) return null;
   if (s.state === "over") return "You're over this limit.";
+  if (s.crossesToday) return "Arriving today would cross it.";
   if (!s.canStayUntil) return null;
   const { year } = dateParts(today);
   const date =
@@ -440,4 +455,25 @@ export function reachAdvice(s: RuleStatus) {
       ? "Out of reach for this period, even if you were there every day from tomorrow."
       : null;
   return `Be there every day from tomorrow and you'd reach it on ${formatFull(s.earliestReach)}.`;
+}
+
+/** "The last 12 months", "The last 180 days" over a rolling window's heatmap. */
+export function windowTitle(days: number) {
+  return `The last ${windowPhrase(days)}`;
+}
+
+/** "33 days drop out", "1 Aug to 2 Sep 2027". */
+export function dropOutWording(d: {
+  from: ISODate;
+  to: ISODate;
+  count: number;
+}) {
+  const toYear = dateParts(d.to).year;
+  return {
+    title: d.count === 1 ? "1 day drops out" : `${d.count} days drop out`,
+    dates:
+      d.from === d.to
+        ? formatFull(d.from)
+        : `${formatShortIn(d.from, toYear)} to ${formatFull(d.to)}`,
+  };
 }
