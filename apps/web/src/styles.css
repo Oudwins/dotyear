@@ -1,35 +1,73 @@
 @import "tailwindcss";
-@import "@dotyear/tailwind-config/theme";
 
-@import "@fontsource-variable/geist";
-@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
+@import "@fontsource-variable/onest";
 
-@source "../../../packages/ui/src/*.{ts,tsx}";
-
-@custom-variant dark (&:where(.dark, .dark *));
-@custom-variant light (&:where(.light, .light *));
-@custom-variant auto (&:where(.auto, .auto *));
-
-@utility container {
-  margin-inline: auto;
-  padding-inline: 2rem;
-  @media (width >= --theme(--breakpoint-sm)) {
-    max-width: none;
-  }
-  @media (width >= 1400px) {
-    max-width: 1400px;
-  }
+/* Colors come from @dotyear/core's palette, set as CSS variables on <html>. */
+@theme inline {
+  --color-board: var(--board);
+  --color-app: var(--app);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accentSoft);
+  --color-accent-wash: var(--accentWash);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warnSoft);
+  --color-warn-wash: var(--warnWash);
+  --color-goal-soft: var(--goalSoft);
+  --color-goal-ink: var(--goalInk);
+  --color-empty: var(--empty);
+  --color-slip: var(--slip);
+  --color-track: var(--track);
+  --color-segment: var(--segment);
+  --color-side: var(--side);
+  --color-chevron: var(--chevron);
+  --color-checkbox: var(--checkbox);
+  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-body: "Onest Variable", system-ui, sans-serif;
 }
 
 @layer base {
   :root {
-    --font-geist-sans: "Geist Variable";
-    --font-geist-mono: "Geist Mono Variable";
+    --font-flag:
+      "Twemoji Country Flags", "Apple Color Emoji", "Segoe UI Emoji",
+      "Noto Color Emoji", sans-serif;
   }
-  * {
-    @apply border-border;
-  }
+  html,
   body {
-    letter-spacing: var(--tracking-normal);
+    background: var(--app);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
   }
+  button {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -0.02em;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
 }

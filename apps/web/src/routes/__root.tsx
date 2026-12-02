@@ -1,23 +1,29 @@
 /// <reference types="vite/client" />
 import type * as React from "react";
+import { useEffect } from "react";
 import {
+  ClientOnly,
   createRootRoute,
   HeadContent,
   Outlet,
   Scripts,
 } from "@tanstack/react-router";
-import { TanStackRouterDevtools } from "@tanstack/react-router-devtools";
+import flagFont from "country-flag-emoji-polyfill/dist/TwemojiCountryFlags.woff2?url";
 
-import { ThemeProvider, ThemeToggle } from "@dotyear/ui/theme";
-import { Toaster } from "@dotyear/ui/toast";
+import { palette } from "@dotyear/core";
 
+import { Shell } from "~/components/shell";
 import appCss from "~/styles.css?url";
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      {
+        name: "viewport",
+        content: "width=device-width, initial-scale=1, viewport-fit=cover",
+      },
+      { name: "theme-color", content: palette.app },
       { title: "Dotyear" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
@@ -25,31 +31,33 @@ export const Route = createRootRoute({
   component: RootComponent,
 });
 
-function RootComponent() {
-  return (
-    <RootDocument>
-      <Outlet />
-    </RootDocument>
-  );
-}
+/** The palette from @dotyear/core as CSS variables. */
+const paletteVars = Object.fromEntries(
+  Object.entries(palette).map(([k, v]) => [`--${k}`, v]),
+) as React.CSSProperties;
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+function RootComponent() {
+  useEffect(() => {
+    // Not every system draws flag emoji (Windows, some Linux), so always use
+    // a bundled flag-only font. It loads only when a flag is on screen.
+    const style = document.createElement("style");
+    style.textContent = `@font-face { font-family: "Twemoji Country Flags"; unicode-range: U+1F1E6-1F1FF; src: url("${flagFont}") format("woff2"); font-display: swap; }`;
+    document.head.appendChild(style);
+  }, []);
   return (
-    <ThemeProvider>
-      <html lang="en" suppressHydrationWarning>
-        <head>
-          <HeadContent />
-        </head>
-        <body className="bg-background text-foreground min-h-screen font-sans antialiased">
-          {children}
-          <div className="absolute right-4 bottom-12">
-            <ThemeToggle />
-          </div>
-          <Toaster />
-          <TanStackRouterDevtools position="bottom-right" />
-          <Scripts />
-        </body>
-      </html>
-    </ThemeProvider>
+    <html lang="en" style={paletteVars}>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        {/* Data lives in this browser, so there is nothing to render ahead of time. */}
+        <ClientOnly>
+          <Shell>
+            <Outlet />
+          </Shell>
+        </ClientOnly>
+        <Scripts />
+      </body>
+    </html>
   );
 }

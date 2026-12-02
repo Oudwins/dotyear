@@ -1,19 +1,199 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
-import { dayOfYear } from "@dotyear/core";
+import type { ISODate } from "@dotyear/core";
+import { countryView, dateParts, habitView } from "@dotyear/core";
+
+import {
+  CountryRow,
+  HabitCard,
+  HabitRow,
+  WhereCard,
+  WhereRow,
+} from "~/components/cards";
+import { LogSheet } from "~/components/log";
+import { Empty, Seg } from "~/components/primitives";
+import { YearButton, YearPicker } from "~/components/sheets";
+import { Screen } from "~/components/shell";
+import { useIsDesktop, useSnapshot, useToday } from "~/lib/hooks";
+
+type Tab = "habits" | "countries";
 
 export const Route = createFileRoute("/")({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { tab?: Tab; year?: number } => ({
+    tab: s.tab === "countries" ? "countries" : undefined,
+    year: typeof s.year === "number" ? s.year : undefined,
+  }),
   component: Home,
 });
 
+const addHabit = (
+  <Link
+    to="/habits/new"
+    className="bg-accent rounded-[12px] px-4 py-2.5 font-bold text-white"
+  >
+    Add a habit
+  </Link>
+);
+const addCountry = (
+  <Link
+    to="/countries/new"
+    className="bg-accent rounded-[12px] px-4 py-2.5 font-bold text-white"
+  >
+    Add a country
+  </Link>
+);
+
 function Home() {
-  const today = new Date();
+  const snap = useSnapshot();
+  const today = useToday();
+  const desktop = useIsDesktop();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/" });
+  const currentYear = dateParts(today).year;
+  const year = search.year ?? currentYear;
+  const tab = search.tab ?? "habits";
+  const [picking, setPicking] = useState(false);
+  const [logging, setLogging] = useState<ISODate[]>([]);
+  const pick = (date: ISODate) => setLogging([date]);
+
+  const habits = useMemo(
+    () =>
+      snap.habits
+        .filter((h) => h.showOnHome)
+        .map((h) => habitView(h, snap.days.values(), today, year)),
+    [snap, today, year],
+  );
+  const countries = useMemo(
+    () => snap.countries.map((c) => countryView(c, snap.days.values(), today)),
+    [snap, today],
+  );
+  const anyPlaces = useMemo(
+    () => [...snap.days.values()].some((d) => d.places.length),
+    [snap.days],
+  );
+
+  if (!snap.ready) return <Screen>{null}</Screen>;
+
+  const setYear = (y: number) =>
+    void navigate({
+      search: (s) => ({ ...s, year: y === currentYear ? undefined : y }),
+    });
+  const header = (
+    <div className="mt-1 mb-2.5 flex items-center justify-between lg:mb-3.5">
+      <YearButton
+        year={year}
+        open={picking}
+        onClick={() => setPicking(true)}
+        size={desktop ? "desktop" : "phone"}
+      />
+    </div>
+  );
+  const hiddenNote = snap.habits.length > habits.length && (
+    <p className="text-muted px-1 py-1 text-[13px]">
+      {snap.habits.length - habits.length} hidden from Home. They still show in
+      the Calendar.
+    </p>
+  );
+
+  const body = desktop ? (
+    <div className="flex flex-col gap-2.5">
+      {habits.map((v) => (
+        <HabitRow
+          key={v.habit.id}
+          view={v}
+          year={year}
+          today={today}
+          onPick={pick}
+        />
+      ))}
+      {habits.length === 0 && snap.habits.length === 0 && (
+        <Empty title="No habits yet" action={addHabit}>
+          Add something you do, or something you're cutting out. Its year fills
+          in here as you log days.
+        </Empty>
+      )}
+      {hiddenNote}
+      {anyPlaces || snap.countries.length ? (
+        <WhereRow snap={snap} year={year} today={today} onPick={pick} />
+      ) : (
+        <Empty title="No countries yet" action={addCountry}>
+          Add a country to count your days there against a limit or a goal, like
+          tax residency or Schengen.
+        </Empty>
+      )}
+    </div>
+  ) : tab === "habits" ? (
+    <>
+      {habits.map((v) => (
+        <HabitCard
+          key={v.habit.id}
+          view={v}
+          year={year}
+          today={today}
+          onPick={pick}
+        />
+      ))}
+      {snap.habits.length === 0 && (
+        <Empty title="No habits yet" action={addHabit}>
+          Add something you do, or something you're cutting out. Its year fills
+          in here as you log days.
+        </Empty>
+      )}
+      {hiddenNote}
+    </>
+  ) : (
+    <>
+      {(anyPlaces || snap.countries.length > 0) && (
+        <WhereCard snap={snap} year={year} today={today} onPick={pick} />
+      )}
+      {countries.map((v) => (
+        <CountryRow key={v.country.code} view={v} year={year} />
+      ))}
+      {snap.countries.length === 0 && (
+        <Empty title="No countries yet" action={addCountry}>
+          Add a country to count your days there against a limit or a goal, like
+          tax residency or Schengen.
+        </Empty>
+      )}
+    </>
+  );
+
   return (
-    <main className="container flex h-screen flex-col items-center justify-center gap-2">
-      <h1 className="text-5xl font-extrabold tracking-tight">Dotyear</h1>
-      <p className="text-muted-foreground">
-        Day {dayOfYear(today)} of {today.getFullYear()}
-      </p>
-    </main>
+    <>
+      <Screen
+        dock={
+          <Seg
+            options={[
+              { value: "habits", label: "Habits" },
+              { value: "countries", label: "Countries" },
+            ]}
+            value={tab}
+            onChange={(t) =>
+              void navigate({
+                search: (s) => ({ ...s, tab: t === "habits" ? undefined : t }),
+              })
+            }
+          />
+        }
+      >
+        {header}
+        {body}
+      </Screen>
+      <YearPicker
+        open={picking}
+        onClose={() => setPicking(false)}
+        year={year}
+        currentYear={currentYear}
+        onPick={setYear}
+      />
+      <LogSheet
+        selection={logging}
+        today={today}
+        onClose={() => setLogging([])}
+      />
+    </>
   );
 }

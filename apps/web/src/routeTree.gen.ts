@@ -9,38 +9,160 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as CalendarRouteImport } from './routes/calendar'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as HabitsNewRouteImport } from './routes/habits.new'
+import { Route as CountriesNewRouteImport } from './routes/countries.new'
+import { Route as HabitsIdIndexRouteImport } from './routes/habits.$id.index'
+import { Route as CountriesCodeIndexRouteImport } from './routes/countries.$code.index'
+import { Route as HabitsIdEditRouteImport } from './routes/habits.$id.edit'
+import { Route as CountriesCodeEditRouteImport } from './routes/countries.$code.edit'
 
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CalendarRoute = CalendarRouteImport.update({
+  id: '/calendar',
+  path: '/calendar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HabitsNewRoute = HabitsNewRouteImport.update({
+  id: '/habits/new',
+  path: '/habits/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CountriesNewRoute = CountriesNewRouteImport.update({
+  id: '/countries/new',
+  path: '/countries/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HabitsIdIndexRoute = HabitsIdIndexRouteImport.update({
+  id: '/habits/$id/',
+  path: '/habits/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CountriesCodeIndexRoute = CountriesCodeIndexRouteImport.update({
+  id: '/countries/$code/',
+  path: '/countries/$code/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HabitsIdEditRoute = HabitsIdEditRouteImport.update({
+  id: '/habits/$id/edit',
+  path: '/habits/$id/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CountriesCodeEditRoute = CountriesCodeEditRouteImport.update({
+  id: '/countries/$code/edit',
+  path: '/countries/$code/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
+  '/settings': typeof SettingsRoute
+  '/countries/new': typeof CountriesNewRoute
+  '/habits/new': typeof HabitsNewRoute
+  '/countries/$code/edit': typeof CountriesCodeEditRoute
+  '/habits/$id/edit': typeof HabitsIdEditRoute
+  '/countries/$code': typeof CountriesCodeIndexRoute
+  '/habits/$id': typeof HabitsIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
+  '/settings': typeof SettingsRoute
+  '/countries/new': typeof CountriesNewRoute
+  '/habits/new': typeof HabitsNewRoute
+  '/countries/$code/edit': typeof CountriesCodeEditRoute
+  '/habits/$id/edit': typeof HabitsIdEditRoute
+  '/countries/$code': typeof CountriesCodeIndexRoute
+  '/habits/$id': typeof HabitsIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/calendar': typeof CalendarRoute
+  '/settings': typeof SettingsRoute
+  '/countries/new': typeof CountriesNewRoute
+  '/habits/new': typeof HabitsNewRoute
+  '/countries/$code/edit': typeof CountriesCodeEditRoute
+  '/habits/$id/edit': typeof HabitsIdEditRoute
+  '/countries/$code/': typeof CountriesCodeIndexRoute
+  '/habits/$id/': typeof HabitsIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/calendar'
+    | '/settings'
+    | '/countries/new'
+    | '/habits/new'
+    | '/countries/$code/edit'
+    | '/habits/$id/edit'
+    | '/countries/$code'
+    | '/habits/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/calendar'
+    | '/settings'
+    | '/countries/new'
+    | '/habits/new'
+    | '/countries/$code/edit'
+    | '/habits/$id/edit'
+    | '/countries/$code'
+    | '/habits/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/calendar'
+    | '/settings'
+    | '/countries/new'
+    | '/habits/new'
+    | '/countries/$code/edit'
+    | '/habits/$id/edit'
+    | '/countries/$code/'
+    | '/habits/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CalendarRoute: typeof CalendarRoute
+  SettingsRoute: typeof SettingsRoute
+  CountriesNewRoute: typeof CountriesNewRoute
+  HabitsNewRoute: typeof HabitsNewRoute
+  CountriesCodeEditRoute: typeof CountriesCodeEditRoute
+  HabitsIdEditRoute: typeof HabitsIdEditRoute
+  CountriesCodeIndexRoute: typeof CountriesCodeIndexRoute
+  HabitsIdIndexRoute: typeof HabitsIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/calendar': {
+      id: '/calendar'
+      path: '/calendar'
+      fullPath: '/calendar'
+      preLoaderRoute: typeof CalendarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,11 +170,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/habits/new': {
+      id: '/habits/new'
+      path: '/habits/new'
+      fullPath: '/habits/new'
+      preLoaderRoute: typeof HabitsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/countries/new': {
+      id: '/countries/new'
+      path: '/countries/new'
+      fullPath: '/countries/new'
+      preLoaderRoute: typeof CountriesNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/habits/$id/': {
+      id: '/habits/$id/'
+      path: '/habits/$id'
+      fullPath: '/habits/$id'
+      preLoaderRoute: typeof HabitsIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/countries/$code/': {
+      id: '/countries/$code/'
+      path: '/countries/$code'
+      fullPath: '/countries/$code'
+      preLoaderRoute: typeof CountriesCodeIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/habits/$id/edit': {
+      id: '/habits/$id/edit'
+      path: '/habits/$id/edit'
+      fullPath: '/habits/$id/edit'
+      preLoaderRoute: typeof HabitsIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/countries/$code/edit': {
+      id: '/countries/$code/edit'
+      path: '/countries/$code/edit'
+      fullPath: '/countries/$code/edit'
+      preLoaderRoute: typeof CountriesCodeEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CalendarRoute: CalendarRoute,
+  SettingsRoute: SettingsRoute,
+  CountriesNewRoute: CountriesNewRoute,
+  HabitsNewRoute: HabitsNewRoute,
+  CountriesCodeEditRoute: CountriesCodeEditRoute,
+  HabitsIdEditRoute: HabitsIdEditRoute,
+  CountriesCodeIndexRoute: CountriesCodeIndexRoute,
+  HabitsIdIndexRoute: HabitsIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,309 @@
+import { useCallback, useEffect, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+
+import type { ISODate } from "@dotyear/core";
+import {
+  countryShortName,
+  dateParts,
+  dayLook,
+  formatLong,
+  MONTHS,
+  MONTHS_SHORT,
+  selectionTitle,
+} from "@dotyear/core";
+
+import { DesktopMonth, MonthGrid, YearCalendar } from "~/components/calendars";
+import { ChevronLeft, ChevronRight } from "~/components/icons";
+import { LogChecklist, LogSheet } from "~/components/log";
+import { useDayPicking } from "~/components/picking";
+import { cx, Dot, Seg } from "~/components/primitives";
+import { YearButton, YearPicker } from "~/components/sheets";
+import { Screen } from "~/components/shell";
+import { useIsDesktop, useSnapshot, useToday } from "~/lib/hooks";
+
+type View = "year" | "month";
+
+export const Route = createFileRoute("/calendar")({
+  validateSearch: (
+    s: Record<string, unknown>,
+  ): { view?: View; year?: number; month?: number } => ({
+    view: s.view === "year" || s.view === "month" ? s.view : undefined,
+    year: typeof s.year === "number" ? s.year : undefined,
+    month:
+      typeof s.month === "number" && s.month >= 1 && s.month <= 12
+        ? s.month
+        : undefined,
+  }),
+  component: CalendarPage,
+});
+
+function CalendarPage() {
+  const desktop = useIsDesktop();
+  const today = useToday();
+  const snap = useSnapshot();
+  const search = Route.useSearch();
+  const navigate = useNavigate({ from: "/calendar" });
+  const now = dateParts(today);
+  const view = search.view ?? (desktop ? "month" : "year");
+  const year = search.year ?? now.year;
+  const month = search.month ?? now.month;
+  const [yearPicker, setYearPicker] = useState(false);
+  const picking = useDayPicking(today, !desktop, desktop ? [today] : []);
+
+  const look = useCallback(
+    (date: ISODate) =>
+      dayLook(snap.days.get(date), snap.countriesByCode, snap.habitsById),
+    [snap],
+  );
+
+  const go = (next: { view?: View; year?: number; month?: number }) =>
+    void navigate({ search: (s) => ({ ...s, ...next }), replace: true });
+  const shiftMonth = (delta: number) => {
+    const m = month - 1 + delta;
+    go({ year: year + Math.floor(m / 12), month: (((m % 12) + 12) % 12) + 1 });
+  };
+  const viewSeg = (
+    <Seg
+      small
+      options={[
+        { value: "year", label: "Year" },
+        { value: "month", label: "Month" },
+      ]}
+      value={view}
+      onChange={(v) => go({ view: v })}
+    />
+  );
+  const chevrons = (
+    <>
+      <button
+        type="button"
+        aria-label="Previous month"
+        onClick={() => shiftMonth(-1)}
+        className="border-line bg-surface grid size-8 place-items-center rounded-full border"
+      >
+        <ChevronLeft className="size-[15px]" />
+      </button>
+      <button
+        type="button"
+        aria-label="Next month"
+        onClick={() => shiftMonth(1)}
+        className="border-line bg-surface grid size-8 place-items-center rounded-full border"
+      >
+        <ChevronRight className="size-[15px]" />
+      </button>
+    </>
+  );
+
+  // The key names every country and habit shown this year.
+  const yearDays = [...snap.days.values()].filter(
+    (d) => dateParts(d.date).year === year,
+  );
+  const keyCountries = snap.countries.filter((c) =>
+    yearDays.some((d) => d.places.includes(c.code)),
+  );
+  const keyHabits = snap.habits.filter((h) =>
+    yearDays.some((d) => d.habits.includes(h.id)),
+  );
+  const legend = (keyCountries.length > 0 || keyHabits.length > 0) && (
+    <div className="text-muted flex flex-wrap gap-x-3 gap-y-[5px] px-0.5 pb-3 text-[12.5px]">
+      {keyCountries.map((c) => (
+        <span key={c.code} className="flex items-center gap-[5px]">
+          <i
+            className="size-2 rounded-[3px]"
+            style={{
+              background: `color-mix(in srgb, ${c.color} 20%, white)`,
+              boxShadow: `inset 0 0 0 1px ${c.color}`,
+            }}
+          />
+          {countryShortName(c.code)}
+        </span>
+      ))}
+      {keyCountries.length > 0 && keyHabits.length > 0 && (
+        <span className="h-0 w-full" />
+      )}
+      {keyHabits.map((h) => (
+        <span key={h.id} className="flex items-center gap-[5px]">
+          <Dot color={h.color} ring={h.kind === "avoid"} size={8} />
+          {h.name}
+        </span>
+      ))}
+    </div>
+  );
+  const hint = snap.ready && snap.days.size === 0 && (
+    <p className="text-muted px-1 pb-3 text-[13px]">
+      Tap a day to log where you were and what you did. Drag across days to log
+      several at once.
+    </p>
+  );
+
+  // Open the year on the current month.
+  useEffect(() => {
+    if (view === "year" && year === now.year)
+      document
+        .querySelector(`[data-month="${now.month}"]`)
+        ?.scrollIntoView({ block: "start" });
+  }, [view, year, now.year, now.month]);
+
+  // Keep the picked days in view above the sheet.
+  useEffect(() => {
+    if (!desktop && picking.selection.length && view === "year") {
+      document
+        .querySelector(`[data-date="${picking.selection[0]}"]`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [desktop, picking.selection, view]);
+
+  if (desktop) {
+    const title = selectionTitle(picking.selection);
+    const single =
+      picking.selection.length === 1 ? picking.selection[0] : undefined;
+    return (
+      <div className="grid min-h-0 flex-1 grid-cols-[1fr_340px]">
+        <main className="flex min-h-0 flex-col px-[26px] py-[22px]">
+          <div className="mb-3.5 flex items-center justify-between gap-4">
+            {view === "month" ? (
+              <div className="display text-[40px] leading-none font-[750] tracking-[-0.03em]">
+                {MONTHS[month - 1]}{" "}
+                <span className="text-faint font-medium">{year}</span>
+              </div>
+            ) : (
+              <YearButton
+                year={year}
+                open={yearPicker}
+                onClick={() => setYearPicker(true)}
+                size="desktop"
+              />
+            )}
+            <div className="flex items-center gap-2">
+              <div className="w-[180px]">{viewSeg}</div>
+              <button
+                type="button"
+                onClick={() => go({ year: now.year, month: now.month })}
+                className="border-line bg-surface rounded-full border px-3 py-[5px] text-[13.5px]"
+              >
+                Today
+              </button>
+              {view === "month" && chevrons}
+            </div>
+          </div>
+          {view === "month" ? (
+            <DesktopMonth
+              year={year}
+              month={month}
+              today={today}
+              look={look}
+              picking={picking}
+            />
+          ) : (
+            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto">
+              {legend}
+              {hint}
+              <YearCalendar
+                year={year}
+                today={today}
+                mode={{ kind: "all", look }}
+                picking={picking}
+                columns={4}
+              />
+            </div>
+          )}
+        </main>
+        <aside className="border-line bg-surface flex min-h-0 flex-col gap-1.5 border-l px-[22px] py-[22px]">
+          <div className="text-muted text-sm">
+            {picking.selection.length > 1 ? "Picked days" : "Picked day"}
+          </div>
+          {picking.selection.length === 0 ? (
+            <p className="text-muted text-sm">
+              Click a day, or drag across days, to log them.
+            </p>
+          ) : (
+            <>
+              <div className="display text-[26px] leading-[1.1] font-bold">
+                {single ? (
+                  <>
+                    {formatLong(single).split(" ")[0]}
+                    <br />
+                    {formatLong(single).split(" ").slice(1).join(" ")}
+                  </>
+                ) : (
+                  title.title
+                )}
+              </div>
+              {!single && <div className="text-muted text-sm">{title.sub}</div>}
+              <LogChecklist
+                key={picking.selection.join(",")}
+                selection={picking.selection}
+                today={today}
+                onSaved={() => undefined}
+              />
+            </>
+          )}
+        </aside>
+        <YearPicker
+          open={yearPicker}
+          onClose={() => setYearPicker(false)}
+          year={year}
+          currentYear={now.year}
+          onPick={(y) => go({ year: y })}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Screen className={cx(picking.selection.length > 0 && "pb-[62dvh]")}>
+        <div className="mt-1 mb-2.5 flex items-center justify-between gap-2">
+          {view === "year" ? (
+            <YearButton
+              year={year}
+              open={yearPicker}
+              onClick={() => setYearPicker(true)}
+            />
+          ) : (
+            <div className="display text-[26px] font-bold whitespace-nowrap">
+              {MONTHS_SHORT[month - 1]}{" "}
+              <span className="text-faint font-medium">{year}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-1.5">
+            {viewSeg}
+            {view === "month" && chevrons}
+          </div>
+        </div>
+        {hint}
+        {view === "year" ? (
+          <>
+            {legend}
+            <YearCalendar
+              year={year}
+              today={today}
+              mode={{ kind: "all", look }}
+              picking={picking}
+            />
+          </>
+        ) : (
+          <MonthGrid
+            year={year}
+            month={month}
+            today={today}
+            look={look}
+            picking={picking}
+          />
+        )}
+      </Screen>
+      <YearPicker
+        open={yearPicker}
+        onClose={() => setYearPicker(false)}
+        year={year}
+        currentYear={now.year}
+        onPick={(y) => go({ year: y })}
+      />
+      <LogSheet
+        selection={picking.selection}
+        today={today}
+        onClose={picking.clear}
+      />
+    </>
+  );
+}
