@@ -165,4 +165,32 @@ describe("store", () => {
     expect(a.getSnapshot().days.get("2026-12-04")).toEqual(expected);
     expect(b.getSnapshot().days.get("2026-12-04")).toEqual(expected);
   });
+
+  it("leaves a conflict for a device that has the shared version", async () => {
+    const a = make("fresh-a");
+    const b = make("fresh-b");
+    const c = make("fresh-c");
+    await Promise.all([a.ready, b.ready, c.ready]);
+    await a.saveDays([{ date: "2026-12-05", places: [], habits: ["gym"] }]);
+    await a.db.replicate.to(b.db);
+    await tick();
+    await a.saveDays([{ date: "2026-12-05", places: [], habits: [] }]);
+    await b.saveDays([{ date: "2026-12-05", places: ["ES"], habits: ["gym"] }]);
+    // C only gets the two branches (no shared body), and must not union them.
+    await a.db.replicate.to(c.db);
+    await b.db.replicate.to(c.db);
+    await tick();
+    await tick();
+    const onC = await c.db.get("day:2026-12-05", { conflicts: true });
+    expect(onC._conflicts?.length ?? 0).toBe(1);
+    // Once A and B meet, the clear survives everywhere.
+    for (let i = 0; i < 3; i++) {
+      await a.db.sync(b.db);
+      await a.db.sync(c.db);
+      await tick();
+      await tick();
+    }
+    const expected = { date: "2026-12-05", places: ["ES"], habits: [] };
+    expect(c.getSnapshot().days.get("2026-12-05")).toEqual(expected);
+  });
 });

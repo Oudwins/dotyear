@@ -192,4 +192,21 @@ describe("midnight question", () => {
     });
     expect(saved.map((d) => d.midnight)).toEqual(["GB", "FR"]);
   });
+
+  it("lets you save when the picked days share no place", () => {
+    const days = new Map([
+      ["2026-10-01", day("2026-10-01", ["FR", "DE"])],
+      ["2026-10-09", day("2026-10-09", ["AT", "IT"])],
+    ]);
+    const sel = ["2026-10-01", "2026-10-09"];
+    expect(midnightQuestion(countries, days, sel, emptyChanges()).missing).toBe(
+      true,
+    );
+    const q = midnightQuestion(countries, days, sel, {
+      ...emptyChanges(),
+      midnight: "FR",
+    });
+    expect(q.missing).toBe(false);
+    expect(q.answer).toBe("FR");
+  });
 });

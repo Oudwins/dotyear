@@ -210,8 +210,13 @@ export function createStore(options: StoreOptions) {
    * the merge differs from the winner lets devices settle on one result.
    */
   const resolving = new Set<string>();
+  const recheck = new Set<string>();
   async function resolveConflicts(id: string) {
-    if (resolving.has(id)) return;
+    // A change that arrives mid-resolution is looked at again afterwards.
+    if (resolving.has(id)) {
+      recheck.add(id);
+      return;
+    }
     resolving.add(id);
     try {
       const winner = await db.get(id, { conflicts: true, revs: true });
@@ -226,12 +231,21 @@ export function createStore(options: StoreOptions) {
       const deletes: WriteDoc[] = [];
       for (const rev of losers) {
         const loser = await db.get(id, { rev, revs: true });
-        deletes.push({ _id: id, _rev: rev, _deleted: true });
-        if (!id.startsWith("day:")) continue;
+        if (!id.startsWith("day:")) {
+          deletes.push({ _id: id, _rev: rev, _deleted: true });
+          continue;
+        }
         const common = history(loser).find((r) => winnerRevs.has(r));
-        const base = common
-          ? asDay(await db.get(id, { rev: common }).catch(() => null))
-          : undefined;
+        let base: Day | undefined;
+        if (common) {
+          const shared = await db.get(id, { rev: common }).catch(() => null);
+          // Without the shared version a clear can't be told from a missing
+          // entry. Leave it to a device that has it (the ones that made the
+          // edits do).
+          if (!shared) continue;
+          base = asDay(shared) ?? { date: id.slice(4), places: [], habits: [] };
+        }
+        deletes.push({ _id: id, _rev: rev, _deleted: true });
         const theirs = asDay(loser);
         if (merged && theirs) merged = mergeDays(base, merged, theirs);
       }
@@ -240,10 +254,12 @@ export function createStore(options: StoreOptions) {
       if (merged && dayChanged(asDay(winner), merged))
         await db.put({ ...merged, _id: id, _rev: winner._rev, type: "day" });
       await db.bulkDocs(deletes as PouchDB.Core.PutDocument<Doc>[]);
-    } catch {
-      // Another device may have resolved it first; the next change retries.
+    } catch (err) {
+      // The winner moved on (a save or another device): look again.
+      if ((err as { status?: number }).status === 409) recheck.add(id);
     } finally {
       resolving.delete(id);
+      if (recheck.delete(id)) void resolveConflicts(id);
     }
   }
 
@@ -417,7 +433,7 @@ export function createStore(options: StoreOptions) {
       ]);
     },
 
-    /** Saves logged days; days left with nothing on them are deleted. */
+    /** Saves logged days; a day left with nothing on it is kept empty. */
     saveDays: (updated: Day[]) => write(dayDocs(updated)),
 
     sync: {

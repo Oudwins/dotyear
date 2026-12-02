@@ -221,11 +221,16 @@ export function midnightQuestion(
     answers[0] && answers.every((m) => m === answers[0])
       ? answers[0]
       : undefined;
+  // One answer can't cover days with no place in common, so an answer that
+  // applies to at least one day lets you save; the rest count by presence.
+  const covers =
+    changes.midnight != null &&
+    multi.some((d) => d.places.includes(changes.midnight ?? ""));
   return {
     ask,
     options,
-    answer: shared,
-    missing: ask && multi.some((d) => !d.midnight),
+    answer: covers ? (changes.midnight ?? undefined) : shared,
+    missing: ask && !covers && multi.some((d) => !d.midnight),
     prompt: "Where were you at midnight? One of your rules counts that way.",
   };
 }
