@@ -44,16 +44,14 @@ export default function CalendarPage() {
   const calendarTop = useRef(0);
   const openedAt = useRef<string | null>(null);
   // Year view opens on the month you were looking at (this month at first).
-  // Until that scroll lands the page stays invisible, so it never shows
-  // January and then jumps.
-  const viewKey = `${view}-${year}`;
-  const [placed, setPlaced] = useState<string | null>(null);
+  // It's placed only when entering Year view; stepping years keeps the scroll
+  // position. Until placed, the calendar (not the header) stays invisible, so
+  // it never shows January and then jumps.
+  const [placed, setPlaced] = useState(false);
   const headerH = useRef(0);
   const place = () => {
-    // Leaving Year view means the next visit places it again.
-    if (view !== "year") openedAt.current = null;
-    if (view !== "year" || openedAt.current === viewKey) return;
-    openedAt.current = viewKey;
+    if (view !== "year" || openedAt.current) return;
+    openedAt.current = "year";
     scrollRef.current?.scrollTo({
       y: Math.max(
         0,
@@ -63,18 +61,13 @@ export default function CalendarPage() {
       ),
       animated: false,
     });
-    requestAnimationFrame(() => setPlaced(viewKey));
+    requestAnimationFrame(() => setPlaced(true));
   };
-  // Switching year may not change the calendar's size (no new layout), so
-  // place it here too once it has been laid out.
-  // After a view switch the calendar's new layout places it (onLayout);
-  // here only cover stepping years, which may keep the same size.
-  const lastView = useRef(view);
-  useEffect(() => {
-    const switched = lastView.current !== view;
-    lastView.current = view;
-    if (!switched && calendarTop.current) place();
-  });
+  const switchView = (v: "year" | "month") => {
+    openedAt.current = null;
+    setPlaced(false);
+    setView(v);
+  };
   const first = picking.selection[0];
   const open = first !== undefined;
 
@@ -90,7 +83,8 @@ export default function CalendarPage() {
         ? yearCalendarOffset(year, first, "all")
         : monthGridOffset(year, month, first);
     scrollRef.current?.scrollTo({
-      y: Math.max(0, calendarTop.current + y - 12),
+      // Just below the pinned header.
+      y: Math.max(0, calendarTop.current + y - headerH.current - 8),
       animated: true,
     });
   }, [open, first, picking.dragging, view, year, month]);
@@ -122,7 +116,6 @@ export default function CalendarPage() {
         />
       }
       contentStyle={{
-        opacity: view !== "year" || placed === viewKey ? 1 : 0,
         paddingBottom: picking.selection.length ? height * LOG_SHEET_SHARE : 18,
       }}
     >
@@ -169,7 +162,7 @@ export default function CalendarPage() {
               { value: "month", label: "Month" },
             ]}
             value={view}
-            onChange={setView}
+            onChange={switchView}
           />
           <Chevrons
             onPrev={() => shift(-1)}
@@ -248,6 +241,7 @@ export default function CalendarPage() {
         </View>
       ) : null}
       <View
+        style={{ opacity: view !== "year" || placed ? 1 : 0 }}
         onLayout={(e) => {
           calendarTop.current = e.nativeEvent.layout.y;
           place();
@@ -259,6 +253,7 @@ export default function CalendarPage() {
             today={today}
             mode={mode}
             picking={picking}
+            focusMonth={month}
           />
         ) : (
           <MonthGrid

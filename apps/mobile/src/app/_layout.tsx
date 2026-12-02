@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
@@ -7,16 +8,42 @@ import { StatusBar } from "expo-status-bar";
 
 import "../styles.css";
 
+import { T } from "~/components/ui";
+import { useSnapshot } from "~/lib/hooks";
 import { c, fontAssets } from "~/lib/theme";
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts(fontAssets);
+  // Keep the splash until fonts and the stored data are ready, so screens
+  // never flash empty lists first.
+  const { ready, error: dataError } = useSnapshot();
+  const shown = (loaded || error) && ready;
   useEffect(() => {
-    if (loaded || error) void SplashScreen.hideAsync();
-  }, [loaded, error]);
-  if (!loaded && !error) return null;
+    if (shown) void SplashScreen.hideAsync();
+  }, [shown]);
+  if (!shown) return null;
+  if (dataError)
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: c.app,
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+          gap: 6,
+        }}
+      >
+        <T f="display" size={20} style={{ textAlign: "center" }}>
+          Can't open your data on this phone
+        </T>
+        <T size={14} color={c.muted} style={{ textAlign: "center" }}>
+          {dataError}. Try closing and reopening the app.
+        </T>
+      </View>
+    );
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.app }}>
       <Stack

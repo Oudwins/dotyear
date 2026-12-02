@@ -289,7 +289,9 @@ export function yearCalendarOffset(
       TITLE_H +
       TITLE_GAP +
       WEEK_H +
-      Math.max(weeks(p * 2 + 1), weeks(p * 2 + 2)) * cellH +
+      // Rows have a gap between them, not after the last one.
+      Math.max(weeks(p * 2 + 1), weeks(p * 2 + 2)) * cellH -
+      ROW_GAP +
       PAIR_GAP;
   const row = Math.floor((weekday(isoDate(year, month, 1)) + day - 1) / 7);
   return top + TITLE_H + TITLE_GAP + WEEK_H + row * cellH;
@@ -360,7 +362,8 @@ export function YearCalendar({
     for (let pair = 0; pair < 6; pair++) {
       const rows = Math.max(weeks(pair * 2 + 1), weeks(pair * 2 + 2));
       const gridTop = top + TITLE_H + TITLE_GAP + WEEK_H;
-      const bottom = gridTop + rows * (cellH + ROW_GAP);
+      // Rows have a gap between them, not after the last one.
+      const bottom = gridTop + rows * (cellH + ROW_GAP) - ROW_GAP;
       if (y < bottom) {
         // Days not drawn yet can't be picked.
         if (!full && Math.abs(pair - focusPair) > 1) return null;

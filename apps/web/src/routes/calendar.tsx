@@ -130,17 +130,19 @@ function CalendarPage() {
 
   // Year view opens on the month you were looking at (the current one at
   // first), before the first paint so the page never visibly jumps.
-  // Only when switching view or year, not on every month step.
-  const scrolledFor = useRef<string | null>(null);
+  // Only when entering Year view; stepping years keeps the scroll position.
+  const placedYear = useRef(false);
   useLayoutEffect(() => {
-    const key = `${view}-${year}`;
-    if (scrolledFor.current === key) return;
-    scrolledFor.current = key;
-    if (view === "year")
-      document
-        .querySelector(`[data-month="${month}"]`)
-        ?.scrollIntoView({ block: "start" });
-  }, [view, year, month]);
+    if (view !== "year") {
+      placedYear.current = false;
+      return;
+    }
+    if (placedYear.current) return;
+    placedYear.current = true;
+    document
+      .querySelector(`[data-month="${month}"]`)
+      ?.scrollIntoView({ block: "start" });
+  }, [view, month]);
 
   // When the sheet opens over the picked day, nudge it up just enough to stay
   // visible. Later taps change the pick without moving the page.
@@ -228,8 +230,8 @@ function CalendarPage() {
           ) : (
             <>
               {/* Same height for one day or a range, so the list below stays put. */}
-              <div className="min-h-[58px]">
-                <div className="display text-[26px] leading-[1.1] font-bold">
+              <div className="h-[78px]">
+                <div className="display line-clamp-2 text-[26px] leading-[1.1] font-bold">
                   {single ? (
                     <>
                       {formatLong(single).split(" ")[0]}
@@ -240,9 +242,9 @@ function CalendarPage() {
                     title.title
                   )}
                 </div>
-                {!single && (
-                  <div className="text-muted text-sm">{title.sub}</div>
-                )}
+                <div className="text-muted text-sm">
+                  {single ? dateParts(single).year : title.sub}
+                </div>
               </div>
               <LogChecklist
                 selection={picking.selection}

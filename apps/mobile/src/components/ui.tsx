@@ -183,6 +183,8 @@ export function Seg<V extends string>({
           <Press
             key={o.value}
             accessibilityRole="tab"
+            // One label, so the width-holding copy isn't read out twice.
+            accessibilityLabel={o.label}
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
             style={{
