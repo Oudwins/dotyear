@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 
 import { yearStrips } from "@dotyear/core";
@@ -27,7 +27,7 @@ export function YearButton({
       aria-haspopup="dialog"
       aria-label={`${year}, pick a year`}
       className={cx(
-        "display flex items-center gap-2.5 font-bold tracking-[-0.03em]",
+        "display flex items-center gap-2.5 leading-none font-bold tracking-[-0.03em]",
         size === "desktop"
           ? "text-[40px]"
           : size === "small"
@@ -63,7 +63,8 @@ export function YearPicker({
   const snap = useSnapshot();
   const strips = yearStrips(snap.days.values(), currentYear);
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Show the latest years before the sheet paints, not after.
+  useLayoutEffect(() => {
     if (open)
       scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [open]);

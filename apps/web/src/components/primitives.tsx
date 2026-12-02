@@ -134,7 +134,16 @@ export function Seg<T extends string>({
               : "text-muted",
           )}
         >
-          {o.label}
+          {/* The bold copy reserves the selected width, so tabs never shift. */}
+          <span className="grid">
+            <span className="col-start-1 row-start-1">{o.label}</span>
+            <span
+              aria-hidden
+              className="invisible col-start-1 row-start-1 h-0 font-bold"
+            >
+              {o.label}
+            </span>
+          </span>
         </button>
       ))}
     </div>

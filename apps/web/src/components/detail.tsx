@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import type { ISODate } from "@dotyear/core";
 import { dateParts, MONTHS_SHORT } from "@dotyear/core";
@@ -32,6 +32,22 @@ export function DetailCalendar({
   const [year, setYear] = useState(now.year);
   const [month, setMonth] = useState(now.month);
   const picking = useDayPicking(today, false);
+  // Switching view changes the calendar's height. Keep its header (and the
+  // finger on it) where it was by scrolling the page by the difference.
+  const header = useRef<HTMLDivElement>(null);
+  const headerTop = useRef<number | null>(null);
+  const switchView = (v: "year" | "month") => {
+    headerTop.current = header.current?.getBoundingClientRect().top ?? null;
+    setView(v);
+  };
+  useLayoutEffect(() => {
+    const before = headerTop.current;
+    const el = header.current;
+    headerTop.current = null;
+    if (before === null || !el) return;
+    const scroller = el.closest(".overflow-y-auto");
+    if (scroller) scroller.scrollTop += el.getBoundingClientRect().top - before;
+  }, [view]);
   const shift = (delta: number) => {
     const m = month - 1 + delta;
     setYear(year + Math.floor(m / 12));
@@ -63,7 +79,10 @@ export function DetailCalendar({
   );
   return (
     <>
-      <div className="mt-3.5 mb-2 flex items-center justify-between gap-2">
+      <div
+        ref={header}
+        className="mt-3.5 mb-2 flex items-center justify-between gap-2"
+      >
         <div className="display text-[22px] font-bold">
           {view === "month" && `${MONTHS_SHORT[month - 1]} `}
           {year}
@@ -76,7 +95,7 @@ export function DetailCalendar({
               { value: "month", label: "Month" },
             ]}
             value={view}
-            onChange={setView}
+            onChange={switchView}
           />
           {view === "year"
             ? nav(
@@ -94,14 +113,18 @@ export function DetailCalendar({
       {view === "year" ? (
         <YearCalendar year={year} today={today} mode={mode} picking={picking} />
       ) : (
-        <MonthGrid
-          year={year}
-          month={month}
-          today={today}
-          look={look}
-          picking={picking}
-          single={single}
-        />
+        // Room below the month so the page never has to scroll back up when
+        // switching from the (taller) year.
+        <div className="min-h-[calc(100dvh-140px)]">
+          <MonthGrid
+            year={year}
+            month={month}
+            today={today}
+            look={look}
+            picking={picking}
+            single={single}
+          />
+        </div>
       )}
       <LogSheet
         selection={picking.selection}

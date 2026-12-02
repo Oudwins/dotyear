@@ -54,10 +54,14 @@ function CalendarPage() {
 
   const go = (next: { view?: View; year?: number; month?: number }) =>
     void navigate({ search: (s) => ({ ...s, ...next }), replace: true });
-  const shiftMonth = (delta: number) => {
+  // The arrows step a month in Month view and a year in Year view, so the
+  // header's controls are the same in both and nothing moves when switching.
+  const shift = (delta: number) => {
+    if (view === "year") return go({ year: year + delta });
     const m = month - 1 + delta;
     go({ year: year + Math.floor(m / 12), month: (((m % 12) + 12) % 12) + 1 });
   };
+  const unit = view === "year" ? "year" : "month";
   const viewSeg = (
     <Seg
       small
@@ -73,16 +77,16 @@ function CalendarPage() {
     <>
       <button
         type="button"
-        aria-label="Previous month"
-        onClick={() => shiftMonth(-1)}
+        aria-label={`Previous ${unit}`}
+        onClick={() => shift(-1)}
         className="border-line bg-surface grid size-8 place-items-center rounded-full border"
       >
         <ChevronLeft className="size-[15px]" />
       </button>
       <button
         type="button"
-        aria-label="Next month"
-        onClick={() => shiftMonth(1)}
+        aria-label={`Next ${unit}`}
+        onClick={() => shift(1)}
         className="border-line bg-surface grid size-8 place-items-center rounded-full border"
       >
         <ChevronRight className="size-[15px]" />
@@ -124,13 +128,16 @@ function CalendarPage() {
     </p>
   );
 
-  // Open the year on the current month, before the first paint.
+  // Year view opens on the month you were looking at (the current one at
+  // first), before the first paint so the page never visibly jumps.
   useLayoutEffect(() => {
-    if (view === "year" && year === now.year)
+    if (view === "year")
       document
-        .querySelector(`[data-month="${now.month}"]`)
+        .querySelector(`[data-month="${month}"]`)
         ?.scrollIntoView({ block: "start" });
-  }, [view, year, now.year, now.month]);
+    // Only when switching view or year, not on every month step.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, year]);
 
   // When the sheet opens over the picked day, nudge it up just enough to stay
   // visible. Later taps change the pick without moving the page.
@@ -159,9 +166,9 @@ function CalendarPage() {
     return (
       <div className="grid min-h-0 flex-1 grid-cols-[1fr_340px]">
         <main className="flex min-h-0 flex-col px-[26px] py-[22px]">
-          <div className="mb-3.5 flex items-center justify-between gap-4">
+          <div className="mb-3.5 flex h-12 flex-none items-center justify-between gap-4">
             {view === "month" ? (
-              <div className="display text-[40px] leading-none font-[750] tracking-[-0.03em]">
+              <div className="display text-[40px] leading-none font-[750] tracking-[-0.03em] whitespace-nowrap">
                 {MONTHS[month - 1]}{" "}
                 <span className="text-faint font-medium">{year}</span>
               </div>
@@ -182,7 +189,7 @@ function CalendarPage() {
               >
                 Today
               </button>
-              {view === "month" && chevrons}
+              {chevrons}
             </div>
           </div>
           {view === "month" ? (
@@ -217,18 +224,23 @@ function CalendarPage() {
             </p>
           ) : (
             <>
-              <div className="display text-[26px] leading-[1.1] font-bold">
-                {single ? (
-                  <>
-                    {formatLong(single).split(" ")[0]}
-                    <br />
-                    {formatLong(single).split(" ").slice(1).join(" ")}
-                  </>
-                ) : (
-                  title.title
+              {/* Same height for one day or a range, so the list below stays put. */}
+              <div className="min-h-[58px]">
+                <div className="display text-[26px] leading-[1.1] font-bold">
+                  {single ? (
+                    <>
+                      {formatLong(single).split(" ")[0]}
+                      <br />
+                      {formatLong(single).split(" ").slice(1).join(" ")}
+                    </>
+                  ) : (
+                    title.title
+                  )}
+                </div>
+                {!single && (
+                  <div className="text-muted text-sm">{title.sub}</div>
                 )}
               </div>
-              {!single && <div className="text-muted text-sm">{title.sub}</div>}
               <LogChecklist
                 selection={picking.selection}
                 today={today}
@@ -251,7 +263,7 @@ function CalendarPage() {
   return (
     <>
       <Screen className={cx(picking.selection.length > 0 && "pb-[62dvh]")}>
-        <div className="mt-1 mb-2.5 flex items-center justify-between gap-2">
+        <div className="bg-app sticky top-0 z-10 -mx-4 -mt-3 mb-1 flex h-14 items-center justify-between gap-2 px-4 pt-2">
           {view === "year" ? (
             <YearButton
               year={year}
@@ -266,7 +278,7 @@ function CalendarPage() {
           )}
           <div className="flex items-center gap-1.5">
             {viewSeg}
-            {view === "month" && chevrons}
+            {chevrons}
           </div>
         </div>
         {hint}

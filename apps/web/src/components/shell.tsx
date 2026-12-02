@@ -28,6 +28,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [adding, setAdding] = useState(false);
   const editing = path.endsWith("/edit") || path.endsWith("/new");
+  const { ready } = useSnapshot();
+
+  // Draw nothing until the stored data is loaded (a few ms), rather than
+  // empty lists that then fill in.
+  if (!ready) return <div className="bg-app h-dvh" />;
 
   if (desktop)
     return (
