@@ -41,6 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   plugins: [
     "expo-router",
     "./expo-plugins/with-release-signing.js",
+    "./expo-plugins/with-cleartext-traffic.js",
     [
       "expo-splash-screen",
       {
