@@ -1,0 +1,95 @@
+import type { CountryCode } from "./countries";
+import type { ISODate } from "./dates";
+import type { Country, Day, Habit } from "./model";
+import { dateParts } from "./dates";
+import { habitDates, habitStats } from "./habits";
+import { tint } from "./palette";
+import { countryPresence } from "./places";
+import { evaluateRule, primaryRule, ruleWording } from "./rules";
+
+/**
+ * Figures each screen needs, worked out in one place so both apps show the
+ * same numbers.
+ */
+
+export function habitView(
+  habit: Habit,
+  days: Iterable<Day>,
+  today: ISODate,
+  year = dateParts(today).year,
+) {
+  const dates = habitDates(habit.id, days, today);
+  const stats = habitStats(habit, dates, today, year);
+  return { habit, dates, logged: new Set(dates), stats };
+}
+
+export type HabitView = ReturnType<typeof habitView>;
+
+export function countryView(
+  country: Country,
+  days: Iterable<Day>,
+  today: ISODate,
+) {
+  const list = [...days];
+  const presence = countryPresence(country.code, list, today);
+  const evaluated = country.rules.map((r) => evaluateRule(r, list, today));
+  const statuses = evaluated.map((e) => e.status);
+  const primary = primaryRule(statuses);
+  return {
+    country,
+    presence,
+    evaluated,
+    statuses,
+    primary,
+    wording: primary ? ruleWording(primary) : null,
+  };
+}
+
+export type CountryView = ReturnType<typeof countryView>;
+
+/** For each year with anything logged (and the current one): which months have entries. */
+export function yearStrips(days: Iterable<Day>, currentYear: number) {
+  const months = new Map<number, boolean[]>();
+  for (const d of days) {
+    if (!d.places.length && !d.habits.length) continue;
+    const { year, month } = dateParts(d.date);
+    const strip = months.get(year) ?? Array<boolean>(12).fill(false);
+    strip[month - 1] = true;
+    months.set(year, strip);
+  }
+  const years = [...months.keys(), currentYear];
+  const first = Math.min(...years);
+  const last = Math.max(...years);
+  const out: { year: number; months: boolean[]; any: boolean }[] = [];
+  for (let y = first; y <= last; y++) {
+    const strip = months.get(y) ?? Array<boolean>(12).fill(false);
+    out.push({ year: y, months: strip, any: strip.some(Boolean) });
+  }
+  return out;
+}
+
+export interface DayLook {
+  places: { code: CountryCode; color: string; tint: string }[];
+  habits: { id: string; color: string; ring: boolean; name: string }[];
+}
+
+/** Colors for one day on the calendars: places as backgrounds, habits as dots. */
+export function dayLook(
+  day: Day | undefined,
+  countries: ReadonlyMap<CountryCode, Country>,
+  habits: ReadonlyMap<string, Habit>,
+): DayLook {
+  if (!day) return { places: [], habits: [] };
+  return {
+    places: day.places.map((code) => {
+      const color = countries.get(code)?.color ?? "#9AA6AE";
+      return { code, color, tint: tint(color) };
+    }),
+    habits: day.habits.flatMap((id) => {
+      const h = habits.get(id);
+      return h
+        ? [{ id, color: h.color, ring: h.kind === "avoid", name: h.name }]
+        : [];
+    }),
+  };
+}

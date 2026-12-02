@@ -23,7 +23,8 @@
     "dev:web": "turbo watch dev -F @dotyear/web...",
     "dev:mobile": "turbo watch dev -F @dotyear/mobile...",
     "android:release": "pnpm -F @dotyear/mobile android:release",
-    "build:web": "turbo run build -F @dotyear/web..."
+    "build:web": "turbo run build -F @dotyear/web...",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "@dotyear/prettier-config": "workspace:*",

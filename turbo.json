@@ -56,6 +56,12 @@
     "ui-add": {
       "cache": false,
       "interactive": true
+    },
+    "test": {
+      "dependsOn": [
+        "^topo"
+      ],
+      "outputs": []
     }
   },
   "globalEnv": [
