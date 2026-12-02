@@ -71,7 +71,9 @@ export function LogChecklist({
     if (!snap.countriesByCode.has(code))
       await getStore().saveCountry({
         code,
-        color: nextSwatch(snap.countries.map((c) => c.color)),
+        color: nextSwatch(
+          [...snap.habits, ...snap.countries].map((x) => x.color),
+        ),
         rules: [],
         createdAt: today,
       });

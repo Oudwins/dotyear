@@ -49,7 +49,9 @@ function HabitForm({ existing }: { existing?: Habit }) {
         id: newId(),
         name: "",
         kind: "do",
-        color: nextSwatch(snap.habits.map((h) => h.color)),
+        color: nextSwatch(
+          [...snap.habits, ...snap.countries].map((x) => x.color),
+        ),
         remindAfter: null,
         showOnHome: true,
         createdAt: today,

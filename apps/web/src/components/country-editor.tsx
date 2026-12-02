@@ -48,7 +48,9 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
     () =>
       existing ?? {
         code,
-        color: nextSwatch(snap.countries.map((c) => c.color)),
+        color: nextSwatch(
+          [...snap.habits, ...snap.countries].map((x) => x.color),
+        ),
         rules: [],
         createdAt: today,
       },
