@@ -17,6 +17,7 @@ import {
   monthGridOffset,
   YearCalendar,
   yearCalendarOffset,
+  yearMonthOffset,
 } from "~/components/calendars";
 import { Chevrons } from "~/components/detail";
 import { LOG_SHEET_SHARE, LogSheet } from "~/components/log";
@@ -40,6 +41,7 @@ export default function CalendarPage() {
   const picking = useDayPicking(today, true);
   const scrollRef = useRef<ScrollView>(null);
   const calendarTop = useRef(0);
+  const openedAt = useRef<string | null>(null);
   const first = picking.selection[0];
   const open = first !== undefined;
 
@@ -205,7 +207,20 @@ export default function CalendarPage() {
           ) : null}
         </View>
       ) : null}
-      <View onLayout={(e) => (calendarTop.current = e.nativeEvent.layout.y)}>
+      <View
+        onLayout={(e) => {
+          calendarTop.current = e.nativeEvent.layout.y;
+          // Open the year on the current month, like the web app.
+          const key = `${view}-${year}`;
+          if (view !== "year" || year !== now.year || openedAt.current === key)
+            return;
+          openedAt.current = key;
+          scrollRef.current?.scrollTo({
+            y: calendarTop.current + yearMonthOffset(year, now.month, "all"),
+            animated: false,
+          });
+        }}
+      >
         {view === "year" ? (
           <YearCalendar
             year={year}

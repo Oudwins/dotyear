@@ -285,6 +285,18 @@ export function yearCalendarOffset(
   return top + TITLE_H + TITLE_GAP + WEEK_H + row * cellH;
 }
 
+/** How far down the year calendar a month's title starts. */
+export function yearMonthOffset(
+  year: number,
+  month: number,
+  kind: YearMode["kind"],
+) {
+  return (
+    yearCalendarOffset(year, isoDate(year, month, 1), kind) -
+    (TITLE_H + TITLE_GAP + WEEK_H)
+  );
+}
+
 /** How far down the month grid a day's row starts. */
 export function monthGridOffset(year: number, month: number, date: ISODate) {
   const index = monthCells(year, month).findIndex((cell) => cell.date === date);
