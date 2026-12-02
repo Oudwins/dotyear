@@ -1,0 +1,7 @@
+{
+  "name": "@dotyear/tsconfig",
+  "private": true,
+  "files": [
+    "*.json"
+  ]
+}
