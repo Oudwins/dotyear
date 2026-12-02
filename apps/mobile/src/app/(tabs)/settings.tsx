@@ -12,7 +12,7 @@ import {
   T,
   Toggle,
 } from "~/components/ui";
-import { useSnapshot, useSync } from "~/lib/hooks";
+import { useSnapshot, useSync, useSyncLoaded } from "~/lib/hooks";
 import { c, font } from "~/lib/theme";
 
 const input = {
@@ -25,6 +25,16 @@ const input = {
 } as const;
 
 export default function SettingsPage() {
+  const loaded = useSyncLoaded();
+  const { config } = useSync();
+  // Start the form from the saved settings, never from the empty defaults.
+  if (!loaded) return <Screen>{null}</Screen>;
+  return (
+    <SettingsForm key={`${config.url}|${config.username}|${config.password}`} />
+  );
+}
+
+function SettingsForm() {
   const snap = useSnapshot();
   const { status, config, sync } = useSync();
   const [draft, setDraft] = useState(config);

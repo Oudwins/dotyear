@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import type { ISODate } from "@dotyear/core";
 import { countryView, dateParts, habitView } from "@dotyear/core";
 
 import { CountryRow, HabitCard, WhereCard } from "~/components/cards";
-import { LogSheet } from "~/components/log";
+import { LOG_SHEET_SHARE, LogSheet } from "~/components/log";
 import { Screen } from "~/components/screen";
 import { YearButton, YearPicker } from "~/components/sheets";
-import { Empty, Seg, SmallButton, T } from "~/components/ui";
+import { Empty, LinkText, Seg, SmallButton, T } from "~/components/ui";
 import { useSnapshot, useToday } from "~/lib/hooks";
 import { c } from "~/lib/theme";
 
@@ -19,6 +19,7 @@ export default function Home() {
   const snap = useSnapshot();
   const today = useToday();
   const router = useRouter();
+  const { height } = useWindowDimensions();
   const currentYear = dateParts(today).year;
   const [year, setYear] = useState(currentYear);
   const [tab, setTab] = useState<Tab>("habits");
@@ -55,6 +56,10 @@ export default function Home() {
 
   return (
     <Screen
+      // Room to scroll the last card above the log sheet.
+      contentStyle={
+        logging.length ? { paddingBottom: height * LOG_SHEET_SHARE } : undefined
+      }
       dock={
         <Seg
           options={[
@@ -98,14 +103,36 @@ export default function Home() {
             </Empty>
           ) : null}
           {snap.habits.length > habits.length ? (
-            <T
-              size={13}
-              color={c.muted}
-              style={{ paddingHorizontal: 4, paddingVertical: 4 }}
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 6,
+                paddingHorizontal: 4,
+                paddingVertical: 4,
+              }}
             >
-              {snap.habits.length - habits.length} hidden from Home. They still
-              show in the Calendar.
-            </T>
+              <T size={13} color={c.muted}>
+                Hidden from Home:
+              </T>
+              {snap.habits
+                .filter((h) => !h.showOnHome)
+                .map((h) => (
+                  <LinkText
+                    key={h.id}
+                    size={13}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/habits/[id]",
+                        params: { id: h.id },
+                      })
+                    }
+                  >
+                    {h.name}
+                  </LinkText>
+                ))}
+            </View>
           ) : null}
         </>
       ) : (

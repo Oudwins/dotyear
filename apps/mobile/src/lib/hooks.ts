@@ -16,6 +16,19 @@ export function useSync() {
   return { status, config, sync };
 }
 
+/** True once the saved sync settings have loaded from the device. */
+export function useSyncLoaded() {
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void store.sync.ready.then(() => live && setLoaded(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return loaded;
+}
+
 /** Today's date on this device; updates when the day changes or the app comes back. */
 export function useToday() {
   const [today, setToday] = useState(todayISO);

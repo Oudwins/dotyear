@@ -9,8 +9,7 @@ import {
   countryName,
   countryShortName,
   deepen,
-  formatFull,
-  formatShort,
+  dropOutWording,
   habitCell,
   reachAdvice,
   ruleAside,
@@ -18,6 +17,7 @@ import {
   ruleWording,
   stayAdvice,
   whereNowLine,
+  windowTitle,
   yearBounds,
 } from "@dotyear/core";
 
@@ -349,6 +349,7 @@ export function CountryRow({
             flexDirection: "row",
             alignItems: "center",
             gap: 5,
+            flexShrink: 1,
           }}
         >
           {warn ? <WarnIcon color={c.warn} /> : null}
@@ -356,7 +357,8 @@ export function CountryRow({
             size={12.5}
             f={warn ? "bodyBold" : "body"}
             color={warn ? c.warn : c.muted}
-            numberOfLines={1}
+            numberOfLines={2}
+            style={{ flexShrink: 1 }}
           >
             {view.wording?.home ?? "No rules yet"}
           </T>
@@ -364,7 +366,7 @@ export function CountryRow({
         <T
           size={12.5}
           color={c.muted}
-          numberOfLines={1}
+          numberOfLines={2}
           style={{ flexShrink: 1, textAlign: "right" }}
         >
           {view.wording?.summary ?? "Add one to count against"}
@@ -528,10 +530,7 @@ export function RuleCard({
               }}
             >
               <T f="bodyBold" size={15.5}>
-                The last{" "}
-                {p.kind === "rolling" && p.days === 365
-                  ? "12 months"
-                  : `${p.kind === "rolling" ? p.days : ""} days`}
+                {p.kind === "rolling" ? windowTitle(p.days) : ""}
               </T>
               <T
                 size={12.5}
@@ -560,32 +559,31 @@ export function RuleCard({
                   overflow: "hidden",
                 }}
               >
-                {s.dropOuts.map((d, i) => (
-                  <View
-                    key={d.from}
-                    style={{
-                      flexDirection: "row",
-                      alignItems: "center",
-                      gap: 12,
-                      minHeight: 40,
-                      paddingHorizontal: 14,
-                      paddingVertical: 8,
-                      borderBottomWidth: i === s.dropOuts.length - 1 ? 0 : 1,
-                      borderBottomColor: c.line,
-                    }}
-                  >
-                    <T f="bodyBold" size={14.5} style={{ flex: 1 }}>
-                      {d.count === 1
-                        ? "1 day drops out"
-                        : `${d.count} days drop out`}
-                    </T>
-                    <T size={13} color={c.muted}>
-                      {d.from === d.to
-                        ? formatFull(d.from)
-                        : `${formatShort(d.from)} to ${formatFull(d.to)}`}
-                    </T>
-                  </View>
-                ))}
+                {s.dropOuts.map((d, i) => {
+                  const w = dropOutWording(d);
+                  return (
+                    <View
+                      key={d.from}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 12,
+                        minHeight: 40,
+                        paddingHorizontal: 14,
+                        paddingVertical: 8,
+                        borderBottomWidth: i === s.dropOuts.length - 1 ? 0 : 1,
+                        borderBottomColor: c.line,
+                      }}
+                    >
+                      <T f="bodyBold" size={14.5} style={{ flex: 1 }}>
+                        {w.title}
+                      </T>
+                      <T size={13} color={c.muted}>
+                        {w.dates}
+                      </T>
+                    </View>
+                  );
+                })}
               </View>
             </>
           ) : null}

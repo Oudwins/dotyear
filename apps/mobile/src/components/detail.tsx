@@ -86,6 +86,8 @@ export function DetailCalendar({
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
+          // On narrow phones the controls drop below the title instead of clipping.
+          flexWrap: "wrap",
           gap: 8,
           marginTop: 14,
           marginBottom: 8,

@@ -9,6 +9,7 @@ import {
   dayLook,
   MONTHS_SHORT,
   tint,
+  yearKey,
 } from "@dotyear/core";
 
 import {
@@ -72,15 +73,7 @@ export default function CalendarPage() {
   };
 
   // The key names every country and habit shown this year.
-  const yearDays = [...snap.days.values()].filter(
-    (d) => dateParts(d.date).year === year,
-  );
-  const keyCountries = snap.countries.filter((x) =>
-    yearDays.some((d) => d.places.includes(x.code)),
-  );
-  const keyHabits = snap.habits.filter((h) =>
-    yearDays.some((d) => d.habits.includes(h.id)),
-  );
+  const { countries: keyCountries, habits: keyHabits } = yearKey(snap, year);
 
   return (
     <Screen
@@ -103,6 +96,8 @@ export default function CalendarPage() {
           flexDirection: "row",
           alignItems: "center",
           justifyContent: "space-between",
+          // On narrow phones the controls drop below the title instead of clipping.
+          flexWrap: "wrap",
           gap: 8,
           marginTop: 4,
           marginBottom: 10,

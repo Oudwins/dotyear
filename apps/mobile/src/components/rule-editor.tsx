@@ -3,17 +3,26 @@ import { Modal, Pressable, TextInput, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import type { ISODate, Period, Rule } from "@dotyear/core";
+import type { ISODate, Rule } from "@dotyear/core";
 import {
-  countryName,
+  alertChoices,
+  countriesFlags,
+  countriesLabel,
+  defaultAlert,
   fixedAim,
   formatFull,
-  isoDate,
-  MONTHS,
+  MONTH_CHOICES,
+  PERIOD_CHOICES,
+  periodChoice,
+  periodFor,
   PRESET_ORDER,
   PRESETS,
-  SCHENGEN,
+  ruleHelp,
+  ruleProblems,
+  startDaysIn,
   todayISO,
+  yearStartOf,
+  yearStartPeriod,
 } from "@dotyear/core";
 
 import { c, font } from "~/lib/theme";
@@ -32,22 +41,6 @@ import {
   Stepper,
   T,
 } from "./ui";
-
-const PERIODS = [
-  { value: "calendar", label: "Calendar year" },
-  { value: "from-date", label: "Year from a date" },
-  { value: "rolling", label: "Rolling window" },
-  { value: "stay", label: "Each stay" },
-] as const;
-type PeriodChoice = (typeof PERIODS)[number]["value"];
-
-function periodChoice(p: Period): PeriodChoice {
-  if (p.kind === "year") return p.starts === "01-01" ? "calendar" : "from-date";
-  return p.kind;
-}
-
-const LIMIT_ALERTS = [null, 3, 5, 7, 10, 14, 30];
-const GOAL_ALERTS = [null, 0, 14, 30];
 
 /**
  * Edit one rule: presets, aim, days, when it's crossed, the period, which
@@ -75,26 +68,9 @@ export function RuleEditor({
   const aimFixed = fixedAim(rule);
   const isLimit = rule.aim === "stay-under";
   const choice = periodChoice(rule.period);
-  const [startMonth = 1, startDay = 1] =
-    rule.period.kind === "year"
-      ? rule.period.starts.split("-").map(Number)
-      : [];
-  const canSave = rule.name.trim().length > 0 && rule.countries.length > 0;
-  const schengen =
-    rule.countries.length === SCHENGEN.length &&
-    SCHENGEN.every((x) => rule.countries.includes(x));
-
-  const setPeriod = (p: PeriodChoice) =>
-    set({
-      period:
-        p === "calendar"
-          ? { kind: "year", starts: "01-01" }
-          : p === "from-date"
-            ? { kind: "year", starts: "04-06" }
-            : p === "rolling"
-              ? { kind: "rolling", days: 180 }
-              : { kind: "stay" },
-    });
+  const { month: startMonth, day: startDay } = yearStartOf(rule.period);
+  const problems = ruleProblems(rule);
+  const canSave = problems.length === 0;
   const dateLabel = (d: ISODate | null, none: string) =>
     d ? formatFull(d) : none;
 
@@ -171,7 +147,7 @@ export function RuleEditor({
                 { value: "reach", label: "Reach it" },
               ]}
               value={rule.aim}
-              onChange={(aim) => set({ aim, alert: aim === "reach" ? 0 : 14 })}
+              onChange={(aim) => set({ aim, alert: defaultAlert(aim) })}
             />
           )}
           <Field>
@@ -217,14 +193,14 @@ export function RuleEditor({
             style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}
             accessibilityRole="radiogroup"
           >
-            {PERIODS.map((p) => {
+            {PERIOD_CHOICES.map((p) => {
               const on = choice === p.value;
               return (
                 <Pressable
                   key={p.value}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
-                  onPress={() => setPeriod(p.value)}
+                  onPress={() => set({ period: periodFor(p.value) })}
                   style={{
                     width: "48.8%",
                     borderRadius: 12,
@@ -266,31 +242,19 @@ export function RuleEditor({
                 label="Starts on day"
                 value={startDay}
                 options={Array.from(
-                  { length: startMonth === 2 ? 28 : 31 },
+                  { length: startDaysIn(startMonth) },
                   (_, i) => ({ value: i + 1, label: String(i + 1) }),
                 )}
                 onChange={(d) =>
-                  set({
-                    period: {
-                      kind: "year",
-                      starts: isoDate(2001, startMonth, d).slice(5),
-                    },
-                  })
+                  set({ period: yearStartPeriod(startMonth, d) })
                 }
               />
               <OptionRow
                 last
                 label="Of the month"
                 value={startMonth}
-                options={MONTHS.map((m, i) => ({ value: i + 1, label: m }))}
-                onChange={(m) =>
-                  set({
-                    period: {
-                      kind: "year",
-                      starts: isoDate(2001, m, Math.min(startDay, 28)).slice(5),
-                    },
-                  })
-                }
+                options={MONTH_CHOICES}
+                onChange={(m) => set({ period: yearStartPeriod(m, startDay) })}
               />
             </Field>
           ) : null}
@@ -309,18 +273,11 @@ export function RuleEditor({
                   flexShrink: 1,
                 }}
               >
-                {[...rule.countries]
-                  .sort((a, b) => Number(b === country) - Number(a === country))
-                  .slice(0, 3)
-                  .map((x) => (
-                    <Flag key={x} code={x} size={14} />
-                  ))}
+                {countriesFlags(rule.countries, country).map((x) => (
+                  <Flag key={x} code={x} size={14} />
+                ))}
                 <T f="bodyBold" numberOfLines={1} style={{ flexShrink: 1 }}>
-                  {schengen
-                    ? `${SCHENGEN.length} Schengen countries`
-                    : rule.countries.length === 1
-                      ? countryName(rule.countries[0] ?? "")
-                      : `${rule.countries.length} countries`}
+                  {countriesLabel(rule.countries)}
                 </T>
                 <Chevron />
               </Pressable>
@@ -359,17 +316,7 @@ export function RuleEditor({
               last
               label="Alert me"
               value={rule.alert}
-              options={(isLimit ? LIMIT_ALERTS : GOAL_ALERTS).map((n) => ({
-                value: n,
-                label:
-                  n === null
-                    ? "Off"
-                    : isLimit
-                      ? `${n} days before`
-                      : n === 0
-                        ? "If I fall behind"
-                        : `With ${n} days to spare`,
-              }))}
+              options={alertChoices(rule.aim)}
               onChange={(alert) => set({ alert })}
             />
           </Field>
@@ -378,19 +325,18 @@ export function RuleEditor({
             color={c.muted}
             style={{ paddingHorizontal: 4, paddingTop: 6 }}
           >
-            {rule.countries.length > 1
-              ? "A day in any of these countries counts once, even if you were in two of them that day. "
-              : ""}
-            {rule.dayCounts === "any-time"
-              ? "Arrival and departure days both count."
-              : "A day counts where you were at the end of it. The log asks when a day has two places."}
-            {!isLimit &&
-            rule.period.kind !== "year" &&
-            rule.alert !== null &&
-            !rule.validTo
-              ? " Alerts for this goal need an end date."
-              : ""}
+            {ruleHelp(rule)}
           </T>
+          {problems[0] ? (
+            <T
+              size={13}
+              f="bodyBold"
+              color={c.warn}
+              style={{ paddingHorizontal: 4, paddingTop: 6 }}
+            >
+              {problems[0]}
+            </T>
+          ) : null}
           <SectionTitle style={{ marginTop: 14, marginBottom: 8 }}>
             Note
           </SectionTitle>
@@ -445,8 +391,10 @@ export function RuleEditor({
           title={pickingDate === "from" ? "In force from" : "In force until"}
           value={
             (pickingDate === "from" ? rule.validFrom : rule.validTo) ??
+            (pickingDate === "to" ? rule.validFrom : null) ??
             todayISO()
           }
+          min={pickingDate === "to" ? (rule.validFrom ?? undefined) : undefined}
           onPick={(d) =>
             set(pickingDate === "from" ? { validFrom: d } : { validTo: d })
           }

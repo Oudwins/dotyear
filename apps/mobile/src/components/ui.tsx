@@ -242,7 +242,13 @@ export function Stepper({
         accessibilityLabel={label}
         keyboardType="number-pad"
         value={text ?? String(value)}
-        onChangeText={(t) => setText(t.replace(/\D/g, ""))}
+        onChangeText={(t) => {
+          // Apply as you type: tapping Save doesn't always blur the field.
+          const digits = t.replace(/\D/g, "");
+          setText(digits);
+          const n = Number(digits);
+          if (digits && n > 0) onChange(Math.min(n, max));
+        }}
         onBlur={() => {
           const n = Number(text);
           if (text && n > 0) onChange(clamp(n));

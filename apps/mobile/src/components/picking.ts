@@ -68,8 +68,9 @@ export function useGridGesture(
         const d = hitRef.current(e.x, e.y);
         if (d && anchor.current) pickRef.current?.dragTo(anchor.current, d);
       })
+      // Runs after end, cancel and failure alike, so the flag can't stick.
       .onFinalize(() => {
-        if (anchor.current !== null) pickRef.current?.setDragging(false);
+        pickRef.current?.setDragging(false);
         anchor.current = null;
       });
     if (longPress) pan.activateAfterLongPress(280);

@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import { useState } from "react";
-import { KeyboardAvoidingView, Modal, Pressable, View } from "react-native";
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Pressable,
+  ScrollView,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { c } from "~/lib/theme";
@@ -151,12 +157,14 @@ export function OptionRow<V extends string | number | null>({
       </Pressable>
       <Sheet open={open} onClose={() => setOpen(false)}>
         <SheetHead title={label} onClose={() => setOpen(false)} />
-        <View
+        {/* Long lists (31 days, months) scroll within the sheet. */}
+        <ScrollView
           style={{
+            flexGrow: 0,
+            flexShrink: 1,
             backgroundColor: c.surface,
             borderRadius: 18,
             marginTop: 10,
-            overflow: "hidden",
           }}
         >
           {options.map((o, i) => (
@@ -185,7 +193,7 @@ export function OptionRow<V extends string | number | null>({
               {o.value === value && <T color={c.accent}>✓</T>}
             </Pressable>
           ))}
-        </View>
+        </ScrollView>
       </Sheet>
     </FieldRow>
   );

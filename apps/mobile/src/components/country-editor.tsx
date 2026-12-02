@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useNavigation, useRouter } from "expo-router";
 
 import type { Country, Rule } from "@dotyear/core";
 import {
@@ -45,7 +45,7 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
   const snap = useSnapshot();
   const today = useToday();
   const router = useRouter();
-  const [draft, setDraft] = useState<Country>(
+  const [initial] = useState<Country>(
     () =>
       existing ?? {
         code,
@@ -55,6 +55,33 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
         rules: [],
         createdAt: today,
       },
+  );
+  const [draft, setDraft] = useState(initial);
+  const navigation = useNavigation();
+  // Set when leaving on purpose (save or remove), so no discard question.
+  const leaving = useRef(false);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+
+  // Ask before Cancel, the back button or a swipe throws away changes.
+  useEffect(
+    () =>
+      navigation.addListener("beforeRemove", (e) => {
+        if (!dirty || leaving.current) return;
+        e.preventDefault();
+        Alert.alert(
+          "Discard changes?",
+          "Your changes to this country aren't saved.",
+          [
+            { text: "Keep editing", style: "cancel" },
+            {
+              text: "Discard",
+              style: "destructive",
+              onPress: () => navigation.dispatch(e.data.action),
+            },
+          ],
+        );
+      }),
+    [navigation, dirty],
   );
   const [editing, setEditing] = useState<{ rule: Rule; isNew: boolean } | null>(
     null,
@@ -66,6 +93,7 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
   const save = async () => {
+    leaving.current = true;
     await store.saveCountry(draft);
     if (existing) back();
     else router.replace({ pathname: "/countries/[code]", params: { code } });
@@ -84,6 +112,7 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
           text: "Remove",
           style: "destructive",
           onPress: () => {
+            leaving.current = true;
             void store.removeCountry(code).then(() => router.dismissTo("/"));
           },
         },

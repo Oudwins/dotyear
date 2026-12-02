@@ -6,12 +6,14 @@ import { useRouter } from "expo-router";
 import type { ISODate, LogChanges, Tri } from "@dotyear/core";
 import {
   applyLog,
-  asksMidnight,
   countryName,
+  countsForBoth,
   emptyChanges,
   itemState,
+  midnightQuestion,
   nextState,
   nextSwatch,
+  partialCount,
   selectionCounts,
   selectionTitle,
   sheetPlaces,
@@ -110,32 +112,37 @@ function LogChecklist({
     (p) =>
       itemState(counts.places.get(p) ?? 0, total, changes.places[p]) !== "off",
   );
-  const showMidnight = asksMidnight(snap.countries) && ticked.length > 1;
+  const midnight = midnightQuestion(
+    snap.countries,
+    snap.days,
+    selection,
+    ticked,
+    changes,
+  );
+  const both = midnight.ask ? null : countsForBoth(ticked.length, total);
+  // A place added here becomes a tracked country only when the days are saved.
+  const newColor = nextSwatch(
+    [...snap.habits, ...snap.countries].map((x) => x.color),
+  );
   const color = (code: string) =>
-    snap.countriesByCode.get(code)?.color ?? c.accent;
+    snap.countriesByCode.get(code)?.color ?? newColor;
   const title = selectionTitle(selection);
-  const mixedCount = (n: number, changed: boolean | undefined) =>
-    total > 1 && n > 0 && n < total && changed === undefined
-      ? `${n} of ${total} days`
-      : undefined;
 
   const save = async () => {
+    for (const code of places)
+      if (!snap.countriesByCode.has(code) && changes.places[code])
+        await store.saveCountry({
+          code,
+          color: newColor,
+          rules: [],
+          createdAt: today,
+        });
     await store.saveDays(applyLog(snap.days, selection, changes));
     setChanges(emptyChanges());
     onSaved();
   };
-  const addPlace = async (code: string) => {
-    if (!snap.countriesByCode.has(code))
-      await store.saveCountry({
-        code,
-        color: nextSwatch(
-          [...snap.habits, ...snap.countries].map((x) => x.color),
-        ),
-        rules: [],
-        createdAt: today,
-      });
+  const addPlace = (code: string) =>
     setChanges((ch) => ({ ...ch, places: { ...ch.places, [code]: true } }));
-  };
 
   return (
     <>
@@ -166,7 +173,9 @@ function LogChecklist({
                   color={color(code)}
                   lead={<Flag code={code} size={17} />}
                   label={countryName(code)}
-                  count={mixedCount(n, changes.places[code])}
+                  count={
+                    partialCount(n, total, changes.places[code]) ?? undefined
+                  }
                   last={i === places.length - 1}
                   onPress={() =>
                     setChanges((ch) => ({
@@ -183,32 +192,27 @@ function LogChecklist({
             Add the country you were in, and it counts from then on.
           </T>
         )}
-        {ticked.length === 2 && !showMidnight && total === 1 ? (
+        {both ? (
           <T
             size={14}
             color={c.muted}
             style={{ paddingHorizontal: 4, paddingTop: 6 }}
           >
-            This day counts for both.
+            {both}
           </T>
         ) : null}
-        {showMidnight ? (
+        {midnight.ask ? (
           <View style={{ marginTop: 12 }}>
             <T
               size={14}
               color={c.muted}
               style={{ paddingHorizontal: 4, paddingBottom: 6 }}
             >
-              Where were you at midnight? One of your rules counts that way.
+              {midnight.prompt}
             </T>
             <Seg
               options={ticked.map((p) => ({ value: p, label: countryName(p) }))}
-              value={
-                changes.midnight ??
-                (total === 1
-                  ? (snap.days.get(selection[0] ?? "")?.midnight ?? "")
-                  : "")
-              }
+              value={midnight.answer ?? ""}
               onChange={(v) => setChanges((ch) => ({ ...ch, midnight: v }))}
             />
           </View>
@@ -235,9 +239,7 @@ function LogChecklist({
                   lead={<Dot color={h.color} ring={h.kind === "avoid"} />}
                   label={h.name}
                   count={
-                    total > 1 && n > 0 && changes.habits[h.id] === undefined
-                      ? `${n} of ${total} days`
-                      : undefined
+                    partialCount(n, total, changes.habits[h.id]) ?? undefined
                   }
                   last={i === snap.habits.length - 1}
                   onPress={() =>
@@ -271,7 +273,11 @@ function LogChecklist({
           </View>
         )}
       </ScrollView>
-      <Button style={{ marginTop: 12 }} onPress={() => void save()}>
+      <Button
+        style={{ marginTop: 12 }}
+        disabled={midnight.missing}
+        onPress={() => void save()}
+      >
         {title.save}
       </Button>
       <CountryPicker
@@ -279,7 +285,7 @@ function LogChecklist({
         onClose={() => setAdding(false)}
         title="Add a place"
         exclude={places}
-        onPick={(code) => void addPlace(code)}
+        onPick={addPlace}
       />
     </>
   );
@@ -320,12 +326,8 @@ export function LogSheet({
     >
       <Grab />
       <SheetHead title={title.title} sub={title.sub} onClose={onClose} />
-      <LogChecklist
-        key={selection.join(",")}
-        selection={selection}
-        today={today}
-        onSaved={onClose}
-      />
+      {/* Not keyed by the picked days: ticks stay while the pick changes. */}
+      <LogChecklist selection={selection} today={today} onSaved={onClose} />
     </View>
   );
 }
