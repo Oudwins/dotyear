@@ -127,23 +127,39 @@ export function evaluateRule(rule: Rule, days: Iterable<Day>, today: ISODate) {
   // Projected days only count while the rule is in force.
   const validFrom = rule.validFrom ? toDayNum(rule.validFrom) : -Infinity;
   const validTo = rule.validTo ? toDayNum(rule.validTo) : Infinity;
+  // Counted days in order, so counting a span is two binary searches.
+  const sorted = [...counted].sort((a, b) => a - b);
+  const below = (n: number) => {
+    let lo = 0;
+    let hi = sorted.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if ((sorted[mid] ?? 0) < n) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const countedIn = (a: number, b: number) =>
+    b < a ? 0 : below(b + 1) - below(a);
+
   const countAt = (d: number, extra?: [number, number]) => {
-    const has = (n: number) =>
-      counted.has(n) ||
-      (extra !== undefined &&
-        n >= Math.max(extra[0], validFrom) &&
-        n <= Math.min(extra[1], validTo));
-    let from: number;
-    if (period.kind === "year") from = yearStart(period.starts, d);
-    else if (period.kind === "rolling") from = d - period.days + 1;
-    else {
+    const lo = extra ? Math.max(extra[0], validFrom) : 0;
+    const hi = extra ? Math.min(extra[1], validTo) : -1;
+    if (period.kind === "stay") {
+      const has = (n: number) => counted.has(n) || (n >= lo && n <= hi);
       let n = d;
       while (has(n)) n--;
       return d - n;
     }
-    let count = 0;
-    for (let n = from; n <= d; n++) if (has(n)) count++;
-    return count;
+    const from =
+      period.kind === "year"
+        ? yearStart(period.starts, d)
+        : d - period.days + 1;
+    // Logged days in the period, plus projected days not already logged.
+    const a = Math.max(from, lo);
+    const b = Math.min(d, hi);
+    const projected = b >= a ? b - a + 1 - countedIn(a, b) : 0;
+    return countedIn(from, d) + projected;
   };
 
   const firstDay = (from: number, to: number, test: (d: number) => boolean) => {
@@ -164,7 +180,6 @@ export function evaluateRule(rule: Rule, days: Iterable<Day>, today: ISODate) {
     (!rule.validFrom || rule.validFrom <= today) &&
     (!rule.validTo || rule.validTo >= today);
 
-  const sorted = [...counted].sort((a, b) => a - b);
   const allRuns = runs(sorted);
   const toStay = (r: { from: number; to: number }): Stay => ({
     from: fromDayNum(r.from),

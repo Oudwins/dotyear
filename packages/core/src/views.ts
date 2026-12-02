@@ -73,13 +73,15 @@ export interface DayLook {
   habits: { id: string; color: string; ring: boolean; name: string }[];
 }
 
+const NO_LOOK: DayLook = { places: [], habits: [] };
+
 /** Colors for one day on the calendars: places as backgrounds, habits as dots. */
 export function dayLook(
   day: Day | undefined,
   countries: ReadonlyMap<CountryCode, Country>,
   habits: ReadonlyMap<string, Habit>,
 ): DayLook {
-  if (!day) return { places: [], habits: [] };
+  if (!day) return NO_LOOK;
   return {
     places: day.places.map((code) => {
       const color = countries.get(code)?.color ?? "#9AA6AE";
@@ -114,4 +116,56 @@ export function yearKey(
       inYear.some((d) => d.habits.includes(h.id)),
     ),
   };
+}
+
+/* ---------- per-snapshot cache ---------- */
+
+interface SnapshotLike {
+  days: ReadonlyMap<ISODate, Day>;
+  habits: Habit[];
+  countries: Country[];
+  habitsById: ReadonlyMap<string, Habit>;
+  countriesByCode: ReadonlyMap<CountryCode, Country>;
+}
+
+const caches = new WeakMap<object, Map<string, unknown>>();
+
+/** Works something out once per snapshot (and key), however many screens ask. */
+function cached<T>(snap: object, key: string, make: () => T): T {
+  let cache = caches.get(snap);
+  if (!cache) {
+    cache = new Map();
+    caches.set(snap, cache);
+  }
+  if (!cache.has(key)) cache.set(key, make());
+  return cache.get(key) as T;
+}
+
+/**
+ * Every habit's and country's figures for today. Computed once per data
+ * change and shared by Home, the sidebar and the detail pages.
+ */
+export function snapshotViews(snap: SnapshotLike, today: ISODate) {
+  return cached(snap, `views:${today}`, () => {
+    const list = [...snap.days.values()];
+    return {
+      habits: new Map(
+        snap.habits.map((h) => [h.id, habitView(h, list, today)]),
+      ),
+      countries: new Map(
+        snap.countries.map((c) => [c.code, countryView(c, list, today)]),
+      ),
+    };
+  });
+}
+
+/** How each day looks on the calendars, worked out once per data change. */
+export function dayLooks(snap: SnapshotLike) {
+  const looks = cached(snap, "looks", () => {
+    const out = new Map<ISODate, DayLook>();
+    for (const [date, day] of snap.days)
+      out.set(date, dayLook(day, snap.countriesByCode, snap.habitsById));
+    return out;
+  });
+  return (date: ISODate) => looks.get(date) ?? NO_LOOK;
 }

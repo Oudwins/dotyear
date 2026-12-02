@@ -74,10 +74,18 @@ function toHex(rgb: readonly number[]) {
     .toUpperCase()}`;
 }
 
+const mixed = new Map<string, string>();
+
 function mix(hex: string, with_: string, amount: number) {
-  const a = toRgb(hex);
-  const b = toRgb(with_);
-  return toHex(a.map((v, i) => v + ((b[i] ?? 0) - v) * amount));
+  const key = `${hex}${with_}${amount}`;
+  let out = mixed.get(key);
+  if (out === undefined) {
+    const a = toRgb(hex);
+    const b = toRgb(with_);
+    out = toHex(a.map((v, i) => v + ((b[i] ?? 0) - v) * amount));
+    mixed.set(key, out);
+  }
+  return out;
 }
 
 /** Light background version of a color (stay bands, country days). */
