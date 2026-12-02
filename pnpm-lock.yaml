@@ -292,6 +292,9 @@ importers:
 
   packages/core:
     dependencies:
+      events:
+        specifier: ^3.3.0
+        version: 3.3.0
       pouchdb-adapter-http:
         specifier: 9.0.0
         version: 9.0.0

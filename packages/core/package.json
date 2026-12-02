@@ -34,6 +34,7 @@
   },
   "prettier": "@dotyear/prettier-config",
   "dependencies": {
+    "events": "^3.3.0",
     "pouchdb-adapter-http": "9.0.0",
     "pouchdb-core": "9.0.0",
     "pouchdb-replication": "9.0.0"
