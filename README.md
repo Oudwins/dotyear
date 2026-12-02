@@ -22,6 +22,33 @@ tooling       shared eslint, prettier, tailwind and tsconfig
 Rendering lives in the apps. Everything else goes in `packages/core` so both
 apps use the same code.
 
+## Data and sync
+
+Logged days are the only record: each day holds the countries you were in
+and the habits you logged. Counts, stays, streaks, "days since", forecasts and
+rolling-window drop-outs are all worked out from them in `packages/core`.
+
+Data lives on the device in PouchDB (IndexedDB on the web, SQLite through
+op-sqlite on Android). Sync is optional: in Settings, turn on "Sync with
+CouchDB" and give a database URL, username and password. Every device using
+the same database then sees the same days, with live two-way replication that
+retries when the connection comes back. The sync settings, including the
+password, stay in a local document that never replicates.
+
+The CouchDB user needs read and write access to the database (or the right
+to create it). For the web app, CouchDB must allow its origin:
+
+```ini
+[chttpd]
+enable_cors = true
+
+[cors]
+origins = https://your-dotyear-host
+credentials = true
+methods = GET, PUT, POST, HEAD, DELETE
+headers = accept, authorization, content-type, origin, referer
+```
+
 ## Development
 
 Everything runs inside the Nix dev shell (Node 22, pnpm, JDK 17, Android SDK,
@@ -35,7 +62,10 @@ pnpm dev:mobile     # Expo dev server
 pnpm android        # build and run the mobile app on a device or emulator
 ```
 
-Checks: `pnpm lint`, `pnpm format`, `pnpm typecheck`.
+Checks: `pnpm lint`, `pnpm format`, `pnpm typecheck`, and `pnpm test` for the
+unit tests in `packages/core`.
+
+The design reference is `docs/design/mockup.html`.
 
 ## Web app as static files
 
