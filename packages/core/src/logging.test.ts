@@ -139,23 +139,57 @@ describe("midnight question", () => {
       rules: [{ ...makeRule("tax", "GB"), dayCounts: "midnight" as const }],
     },
   ];
+  const day = (date: string, places: string[], midnight?: string) => ({
+    date,
+    places,
+    habits: [],
+    ...(midnight ? { midnight } : {}),
+  });
+
   it("needs an answer when a day ends up in two places", () => {
-    const q = midnightQuestion(
-      countries,
-      new Map(),
-      ["2026-12-01"],
-      ["GB", "FR"],
-      emptyChanges(),
-    );
+    const days = new Map([["2026-12-01", day("2026-12-01", ["GB"])]]);
+    const changes = { ...emptyChanges(), places: { FR: true } };
+    const q = midnightQuestion(countries, days, ["2026-12-01"], changes);
     expect(q.ask).toBe(true);
     expect(q.missing).toBe(true);
-    const answered = midnightQuestion(
-      countries,
-      new Map(),
-      ["2026-12-01"],
-      ["GB", "FR"],
-      { ...emptyChanges(), midnight: "GB" },
-    );
+    const answered = midnightQuestion(countries, days, ["2026-12-01"], {
+      ...changes,
+      midnight: "GB",
+    });
     expect(answered.missing).toBe(false);
+    // Unticking the answered place makes it missing again.
+    const unticked = midnightQuestion(countries, days, ["2026-12-01"], {
+      ...changes,
+      places: { FR: true, GB: false, ES: true },
+      midnight: "GB",
+    });
+    expect(unticked.missing).toBe(true);
+  });
+
+  it("doesn't ask when every day has one place, and keeps other days' answers", () => {
+    const days = new Map([
+      ["2026-10-01", day("2026-10-01", ["MX"])],
+      ["2026-10-02", day("2026-10-02", ["ES"])],
+      ["2026-10-03", day("2026-10-03", ["GB", "ES"], "GB")],
+      ["2026-10-07", day("2026-10-07", ["ES", "FR"], "FR")],
+    ]);
+    expect(
+      midnightQuestion(
+        countries,
+        days,
+        ["2026-10-01", "2026-10-02"],
+        emptyChanges(),
+      ).ask,
+    ).toBe(false);
+    const all = ["2026-10-03", "2026-10-07"];
+    expect(midnightQuestion(countries, days, all, emptyChanges()).missing).toBe(
+      false,
+    );
+    const saved = applyLog(days, all, {
+      ...emptyChanges(),
+      habits: { gym: true },
+      midnight: "GB",
+    });
+    expect(saved.map((d) => d.midnight)).toEqual(["GB", "FR"]);
   });
 });

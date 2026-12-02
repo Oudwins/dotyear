@@ -9,6 +9,7 @@ import {
   weekday,
   WEEKDAYS,
 } from "./dates";
+import { nextSwatch } from "./palette";
 
 /**
  * Logging works on a set of days: set each place and habit on or off, and
@@ -79,7 +80,7 @@ export function sheetPlaces(
   return codes.sort((a, b) => Number(present(b)) - Number(present(a)));
 }
 
-/** The updated days; a day left with nothing on it should be deleted. */
+/** The updated days. A day left with nothing on it is stored empty. */
 export function applyLog(
   days: ReadonlyMap<ISODate, Day>,
   selection: ISODate[],
@@ -98,7 +99,11 @@ export function applyLog(
       else habits.delete(id);
     }
     let midnight = old?.midnight;
-    if (changes.midnight !== undefined)
+    // An answer only applies to days that ended up in that place.
+    if (
+      changes.midnight !== undefined &&
+      (changes.midnight === null || places.has(changes.midnight))
+    )
       midnight = changes.midnight ?? undefined;
     if (midnight && (!places.has(midnight) || places.size < 2))
       midnight = undefined;
@@ -197,27 +202,30 @@ export function partialCount(
 
 /**
  * The midnight question in the log sheet: asked only when a rule counts at
- * midnight and the picked days end up in more than one place. Saving needs
- * an answer then.
+ * midnight and some picked day ends up in more than one place. Saving needs
+ * every such day to have an answer; each day keeps its own unless the new
+ * answer is one of its places.
  */
 export function midnightQuestion(
   countries: Country[],
   days: ReadonlyMap<ISODate, Day>,
   selection: ISODate[],
-  ticked: CountryCode[],
   changes: LogChanges,
 ) {
-  const ask = asksMidnight(countries) && ticked.length > 1;
-  const stored = selection.map((d) => days.get(d)?.midnight);
+  const after = applyLog(days, selection, changes);
+  const multi = after.filter((d) => d.places.length > 1);
+  const ask = asksMidnight(countries) && multi.length > 0;
+  const options = [...new Set(multi.flatMap((d) => d.places))];
+  const answers = multi.map((d) => d.midnight);
   const shared =
-    stored[0] && stored.every((m) => m === stored[0]) ? stored[0] : undefined;
-  const answer =
-    changes.midnight ??
-    (shared && ticked.includes(shared) ? shared : undefined);
+    answers[0] && answers.every((m) => m === answers[0])
+      ? answers[0]
+      : undefined;
   return {
     ask,
-    answer,
-    missing: ask && !answer,
+    options,
+    answer: shared,
+    missing: ask && multi.some((d) => !d.midnight),
     prompt: "Where were you at midnight? One of your rules counts that way.",
   };
 }
@@ -225,3 +233,20 @@ export function midnightQuestion(
 /** "This day counts for both." when one day has two places ticked. */
 export const countsForBoth = (ticked: number, total: number) =>
   ticked === 2 && total === 1 ? "This day counts for both." : null;
+
+/** Countries for places added from the log sheet, created when it's saved. */
+export function placesToCreate(
+  changes: LogChanges,
+  existing: { countries: Country[]; habits: { color: string }[] },
+  today: ISODate,
+) {
+  const tracked = new Set(existing.countries.map((c) => c.code));
+  const taken = [...existing.habits, ...existing.countries].map((x) => x.color);
+  return Object.entries(changes.places)
+    .filter(([code, on]) => on && !tracked.has(code))
+    .map(([code]): Country => {
+      const color = nextSwatch(taken);
+      taken.push(color);
+      return { code, color, rules: [], createdAt: today };
+    });
+}

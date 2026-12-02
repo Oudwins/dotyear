@@ -146,4 +146,23 @@ describe("store", () => {
     const doc = await a.db.get("day:2026-12-03", { conflicts: true });
     expect(doc._conflicts ?? []).toEqual([]);
   });
+
+  it("keeps a clear on one device when another adds to the same day", async () => {
+    const a = make("clear-a");
+    const b = make("clear-b");
+    await Promise.all([a.ready, b.ready]);
+    await a.saveDays([{ date: "2026-12-04", places: [], habits: ["gym"] }]);
+    await a.db.replicate.to(b.db);
+    await tick();
+    await a.saveDays([{ date: "2026-12-04", places: [], habits: [] }]); // cleared
+    await b.saveDays([{ date: "2026-12-04", places: ["ES"], habits: ["gym"] }]);
+    for (let i = 0; i < 3; i++) {
+      await a.db.sync(b.db);
+      await tick();
+      await tick();
+    }
+    const expected = { date: "2026-12-04", places: ["ES"], habits: [] };
+    expect(a.getSnapshot().days.get("2026-12-04")).toEqual(expected);
+    expect(b.getSnapshot().days.get("2026-12-04")).toEqual(expected);
+  });
 });

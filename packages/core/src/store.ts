@@ -162,7 +162,12 @@ export function createStore(options: StoreOptions) {
     if (id.startsWith("habit:")) habits.set(id.slice(6), strip(d) as Habit);
     else if (id.startsWith("country:"))
       countries.set(id.slice(8), strip(d) as Country);
-    else if (id.startsWith("day:")) days.set(id.slice(4), strip(d) as Day);
+    else if (id.startsWith("day:")) {
+      // Cleared days are kept as empty docs (see dayDocs); they aren't shown.
+      const day = strip(d) as Day;
+      if (isEmptyDay(day)) days.delete(day.date);
+      else days.set(day.date, day);
+    }
   }
 
   let feed: PouchDB.Core.Changes<Doc> | null = null;
@@ -230,10 +235,11 @@ export function createStore(options: StoreOptions) {
         const theirs = asDay(loser);
         if (merged && theirs) merged = mergeDays(base, merged, theirs);
       }
-      const docs: WriteDoc[] = [...deletes];
+      // Save the merge first; only then drop the losing revisions. If the
+      // winner moved on meanwhile, this throws and the next change retries.
       if (merged && dayChanged(asDay(winner), merged))
-        docs.unshift({ ...merged, _id: id, _rev: winner._rev, type: "day" });
-      await db.bulkDocs(docs as PouchDB.Core.PutDocument<Doc>[]);
+        await db.put({ ...merged, _id: id, _rev: winner._rev, type: "day" });
+      await db.bulkDocs(deletes as PouchDB.Core.PutDocument<Doc>[]);
     } catch {
       // Another device may have resolved it first; the next change retries.
     } finally {
@@ -265,22 +271,29 @@ export function createStore(options: StoreOptions) {
     // Someone else changed the doc meanwhile (e.g. through sync). Days get
     // our change merged into theirs; habits and countries take ours.
     for (const doc of retry) {
-      const latest = await db.get(doc._id).catch(() => null);
-      let next: WriteDoc = { ...doc, _rev: latest?._rev };
-      if (doc._id.startsWith("day:")) {
-        const date = doc._id.slice(4);
-        const empty: Day = { date, places: [], habits: [] };
-        const merged = mergeDays(
-          bases.get(doc._id),
-          asDay(doc) ?? empty,
-          asDay(latest) ?? empty,
-        );
-        next = isEmptyDay(merged)
-          ? { _id: doc._id, _rev: latest?._rev, _deleted: true }
-          : { ...merged, _id: doc._id, _rev: latest?._rev, type: "day" };
+      for (let attempt = 0; ; attempt++) {
+        const latest = await db.get(doc._id).catch(() => null);
+        let next: WriteDoc = { ...doc, _rev: latest?._rev };
+        if (doc._id.startsWith("day:")) {
+          const date = doc._id.slice(4);
+          const empty: Day = { date, places: [], habits: [] };
+          const merged = mergeDays(
+            bases.get(doc._id),
+            asDay(doc) ?? empty,
+            asDay(latest) ?? empty,
+          );
+          next = { ...merged, _id: doc._id, _rev: latest?._rev, type: "day" };
+        }
+        try {
+          const res = await db.put(next as PouchDB.Core.PutDocument<Doc>);
+          apply({ ...next, _rev: res.rev } as StoredDoc);
+          break;
+        } catch (err) {
+          // Changed again in between: merge with the newer one.
+          if ((err as { status?: number }).status !== 409 || attempt >= 4)
+            throw err;
+        }
       }
-      const res = await db.put(next as PouchDB.Core.PutDocument<Doc>);
-      apply({ ...next, _rev: res.rev } as StoredDoc);
     }
     publish();
   }
@@ -357,7 +370,8 @@ export function createStore(options: StoreOptions) {
     const doc = await db.get<SyncConfig>(SYNC_DOC).catch(() => null);
     if (doc) syncConfig = { ...emptySyncConfig, ...strip(doc) };
     syncListeners.forEach((l) => l());
-    await startSync();
+    // Ready once the settings are read; connecting carries on by itself.
+    void startSync();
   })();
 
   return {
@@ -435,8 +449,9 @@ export function createStore(options: StoreOptions) {
     return updated.flatMap((day): WriteDoc[] => {
       const id = idFor.day(day.date);
       if (!dayChanged(days.get(day.date), day)) return [];
-      if (isEmptyDay(day))
-        return revs.has(id) ? [{ _id: id, _deleted: true }] : [];
+      // A cleared day stays as an empty doc rather than a deletion, so a
+      // clear on one device merges with edits on another like any change.
+      if (isEmptyDay(day) && !revs.has(id)) return [];
       return [{ _id: id, type: "day", ...day }];
     });
   }
