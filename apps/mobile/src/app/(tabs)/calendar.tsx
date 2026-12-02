@@ -64,6 +64,8 @@ export default function CalendarPage() {
     requestAnimationFrame(() => setPlaced(true));
   };
   const switchView = (v: "year" | "month") => {
+    // Tapping the selected tab changes nothing (no new layout would place it).
+    if (v === view) return;
     openedAt.current = null;
     setPlaced(false);
     setView(v);

@@ -37,6 +37,9 @@ export function useDayPicking(
   const [selection, setSelection] = useState<ISODate[]>(initial);
   const picked = useMemo(() => new Set(selection), [selection]);
   const drag = useRef<{ anchor: ISODate; last: ISODate } | null>(null);
+  // True while a press or drag is in progress, so callers can hold off
+  // moving the page until it ends.
+  const [dragging, setDragging] = useState(false);
 
   const tap = (date: ISODate) =>
     setSelection((sel) =>
@@ -52,6 +55,7 @@ export function useDayPicking(
       const d = drag.current;
       if (!d) return;
       drag.current = null;
+      setDragging(false);
       if (d.anchor === d.last)
         setSelection((sel) =>
           toggle && sel.length
@@ -64,6 +68,7 @@ export function useDayPicking(
     // The browser took over the gesture (e.g. to scroll): not a tap.
     const cancel = () => {
       drag.current = null;
+      setDragging(false);
     };
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", cancel);
@@ -85,6 +90,7 @@ export function useDayPicking(
       )
         e.target.releasePointerCapture(e.pointerId);
       drag.current = { anchor: date, last: date };
+      setDragging(true);
     },
     onPointerOver: (e: React.PointerEvent<HTMLElement>) => {
       const d = drag.current;
@@ -104,6 +110,7 @@ export function useDayPicking(
 
   return {
     selection,
+    dragging,
     setSelection,
     clear: () => setSelection([]),
     isPicked: (date: ISODate) => picked.has(date),

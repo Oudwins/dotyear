@@ -131,38 +131,44 @@ function CalendarPage() {
   // Year view opens on the month you were looking at (the current one at
   // first), before the first paint so the page never visibly jumps.
   // Only when entering Year view; stepping years keeps the scroll position.
-  const placedYear = useRef(false);
+  // The phone and desktop layouts are separate trees, so crossing the
+  // breakpoint places the new one too.
+  const placedFor = useRef<boolean | null>(null);
   useLayoutEffect(() => {
     if (view !== "year") {
-      placedYear.current = false;
+      placedFor.current = null;
       return;
     }
-    if (placedYear.current) return;
-    placedYear.current = true;
+    if (placedFor.current === desktop) return;
+    placedFor.current = desktop;
     document
       .querySelector(`[data-month="${month}"]`)
       ?.scrollIntoView({ block: "start" });
-  }, [view, month]);
+  }, [view, month, desktop]);
 
   // When the sheet opens over the picked day, nudge it up just enough to stay
-  // visible. Later taps change the pick without moving the page.
-  const sheetOpen = !desktop && picking.selection.length > 0;
+  // visible, once per opening. Later taps change the pick without moving the
+  // page, and a drag finishes before anything moves (moving the grid under
+  // the finger would change the range).
+  const hasPick = !desktop && picking.selection.length > 0;
   const first = picking.selection[0];
-  const wasOpen = useRef(false);
+  const scrolledForOpen = useRef(false);
   useEffect(() => {
-    if (sheetOpen && !wasOpen.current && first) {
-      const cell = document.querySelector(`[data-date="${first}"]`);
-      const scroller = cell?.closest(".overflow-y-auto");
-      if (cell && scroller) {
-        const sheetTop =
-          window.innerHeight - Math.min(560, window.innerHeight * 0.62);
-        const overlap = cell.getBoundingClientRect().bottom - (sheetTop - 16);
-        if (overlap > 0)
-          scroller.scrollBy({ top: overlap, behavior: "smooth" });
-      }
+    if (!hasPick) {
+      scrolledForOpen.current = false;
+      return;
     }
-    wasOpen.current = sheetOpen;
-  }, [sheetOpen, first]);
+    if (picking.dragging || scrolledForOpen.current || !first) return;
+    scrolledForOpen.current = true;
+    const cell = document.querySelector(`[data-date="${first}"]`);
+    const scroller = cell?.closest(".overflow-y-auto");
+    if (cell && scroller) {
+      const sheetTop =
+        window.innerHeight - Math.min(560, window.innerHeight * 0.62);
+      const overlap = cell.getBoundingClientRect().bottom - (sheetTop - 16);
+      if (overlap > 0) scroller.scrollBy({ top: overlap, behavior: "smooth" });
+    }
+  }, [hasPick, picking.dragging, first]);
 
   if (desktop) {
     const title = selectionTitle(picking.selection);
