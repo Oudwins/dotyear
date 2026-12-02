@@ -51,7 +51,8 @@ export function Sheet({
   }, [open, progress, reduceMotion]);
   const slide = progress.interpolate({
     inputRange: [0, 1],
-    outputRange: [height * 0.6, 0],
+    // The full screen height, so even tall sheets start fully off screen.
+    outputRange: [height, 0],
   });
   return (
     <Modal

@@ -1,6 +1,7 @@
 import type { ScrollView } from "react-native-gesture-handler";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   countryShortName,
@@ -31,6 +32,7 @@ export default function CalendarPage() {
   const snap = useSnapshot();
   const today = useToday();
   const { height, width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const titleSize = width < 360 ? 21 : 26;
   const now = dateParts(today);
   const [view, setView] = useState<"year" | "month">("year");
@@ -41,9 +43,38 @@ export default function CalendarPage() {
   const scrollRef = useRef<ScrollView>(null);
   const calendarTop = useRef(0);
   const openedAt = useRef<string | null>(null);
-  // The year opens on the current month. Until that first scroll lands the
-  // page stays invisible, so it never shows January and then jumps.
-  const [placed, setPlaced] = useState(false);
+  // Year view opens on the month you were looking at (this month at first).
+  // Until that scroll lands the page stays invisible, so it never shows
+  // January and then jumps.
+  const viewKey = `${view}-${year}`;
+  const [placed, setPlaced] = useState<string | null>(null);
+  const headerH = useRef(0);
+  const place = () => {
+    // Leaving Year view means the next visit places it again.
+    if (view !== "year") openedAt.current = null;
+    if (view !== "year" || openedAt.current === viewKey) return;
+    openedAt.current = viewKey;
+    scrollRef.current?.scrollTo({
+      y: Math.max(
+        0,
+        calendarTop.current +
+          yearMonthOffset(year, month, "all") -
+          headerH.current,
+      ),
+      animated: false,
+    });
+    requestAnimationFrame(() => setPlaced(viewKey));
+  };
+  // Switching year may not change the calendar's size (no new layout), so
+  // place it here too once it has been laid out.
+  // After a view switch the calendar's new layout places it (onLayout);
+  // here only cover stepping years, which may keep the same size.
+  const lastView = useRef(view);
+  useEffect(() => {
+    const switched = lastView.current !== view;
+    lastView.current = view;
+    if (!switched && calendarTop.current) place();
+  });
   const first = picking.selection[0];
   const open = first !== undefined;
 
@@ -67,7 +98,10 @@ export default function CalendarPage() {
   // Day colors are worked out once per data change and shared.
   const look = useMemo(() => dayLooks(snap), [snap]);
   const mode = useMemo(() => ({ kind: "all" as const, look }), [look]);
+  // The arrows step a year in Year view and a month in Month view, so the
+  // header's controls are the same in both and nothing moves.
   const shift = (delta: number) => {
+    if (view === "year") return setYear(year + delta);
     const m = month - 1 + delta;
     setYear(year + Math.floor(m / 12));
     setMonth((((m % 12) + 12) % 12) + 1);
@@ -79,6 +113,7 @@ export default function CalendarPage() {
   return (
     <Screen
       scrollRef={scrollRef}
+      stickyHeader
       overlay={
         <LogSheet
           selection={picking.selection}
@@ -87,11 +122,13 @@ export default function CalendarPage() {
         />
       }
       contentStyle={{
-        opacity: placed || view !== "year" || year !== now.year ? 1 : 0,
+        opacity: view !== "year" || placed === viewKey ? 1 : 0,
         paddingBottom: picking.selection.length ? height * LOG_SHEET_SHARE : 18,
       }}
     >
+      {/* Pinned while the year scrolls, covering the status bar area too. */}
       <View
+        onLayout={(e) => (headerH.current = e.nativeEvent.layout.height)}
         style={{
           flexDirection: "row",
           alignItems: "center",
@@ -99,24 +136,31 @@ export default function CalendarPage() {
           // On narrow phones the controls drop below the title instead of clipping.
           flexWrap: "wrap",
           gap: 8,
-          marginTop: 4,
-          marginBottom: 10,
+          backgroundColor: c.app,
+          marginHorizontal: -16,
+          paddingHorizontal: 16,
+          marginTop: -(insets.top + 6),
+          paddingTop: insets.top + 10,
+          paddingBottom: 10,
         }}
       >
-        {view === "year" ? (
-          <YearButton
-            year={year}
-            open={yearPicker}
-            onPress={() => setYearPicker(true)}
-          />
-        ) : (
-          <T f="display" size={titleSize}>
-            {MONTHS_SHORT[month - 1]}{" "}
-            <T f="displayMedium" size={titleSize} color={c.faint}>
-              {year}
+        {/* One title height in both views, so the controls stay put. */}
+        <View style={{ height: 42, justifyContent: "center" }}>
+          {view === "year" ? (
+            <YearButton
+              year={year}
+              open={yearPicker}
+              onPress={() => setYearPicker(true)}
+            />
+          ) : (
+            <T f="display" size={titleSize}>
+              {MONTHS_SHORT[month - 1]}{" "}
+              <T f="displayMedium" size={titleSize} color={c.faint}>
+                {year}
+              </T>
             </T>
-          </T>
-        )}
+          )}
+        </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Seg
             small
@@ -127,13 +171,11 @@ export default function CalendarPage() {
             value={view}
             onChange={setView}
           />
-          {view === "month" ? (
-            <Chevrons
-              onPrev={() => shift(-1)}
-              onNext={() => shift(1)}
-              label="month"
-            />
-          ) : null}
+          <Chevrons
+            onPrev={() => shift(-1)}
+            onNext={() => shift(1)}
+            label={view}
+          />
         </View>
       </View>
       {snap.ready && snap.days.size === 0 ? (
@@ -208,16 +250,7 @@ export default function CalendarPage() {
       <View
         onLayout={(e) => {
           calendarTop.current = e.nativeEvent.layout.y;
-          // Open the year on the current month, like the web app.
-          const key = `${view}-${year}`;
-          if (view !== "year" || year !== now.year || openedAt.current === key)
-            return;
-          openedAt.current = key;
-          scrollRef.current?.scrollTo({
-            y: calendarTop.current + yearMonthOffset(year, now.month, "all"),
-            animated: false,
-          });
-          requestAnimationFrame(() => setPlaced(true));
+          place();
         }}
       >
         {view === "year" ? (

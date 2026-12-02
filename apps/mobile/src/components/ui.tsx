@@ -195,10 +195,15 @@ export function Seg<V extends string>({
               alignItems: "center",
             }}
           >
+            {/* An invisible bold copy holds the width, so tabs never shift. */}
+            <T f="bodyBold" size={small ? 13 : 14} style={{ opacity: 0 }}>
+              {o.label}
+            </T>
             <T
               f={on ? "bodyBold" : "body"}
               size={small ? 13 : 14}
               color={on ? c.ink : c.muted}
+              style={{ position: "absolute", top: small ? 5 : 8 }}
             >
               {o.label}
             </T>

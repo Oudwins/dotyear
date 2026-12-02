@@ -18,6 +18,7 @@ export function Screen({
   scroll = true,
   overlay,
   scrollRef,
+  stickyHeader,
 }: {
   children: ReactNode;
   dock?: ReactNode;
@@ -25,6 +26,8 @@ export function Screen({
   scroll?: boolean;
   overlay?: ReactNode;
   scrollRef?: RefObject<GestureScrollView | null>;
+  /** Keep the first child pinned at the top while the page scrolls. */
+  stickyHeader?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const pad = [
@@ -38,6 +41,7 @@ export function Screen({
           ref={scrollRef}
           contentContainerStyle={pad}
           keyboardShouldPersistTaps="handled"
+          stickyHeaderIndices={stickyHeader ? [0] : undefined}
           showsVerticalScrollIndicator={false}
         >
           {children}

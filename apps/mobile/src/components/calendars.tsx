@@ -319,11 +319,14 @@ export function YearCalendar({
   today,
   mode,
   picking,
+  focusMonth,
 }: {
   year: number;
   today: ISODate;
   mode: YearMode;
   picking?: DayPicking;
+  /** The month the screen opens on, drawn first. Defaults to this month. */
+  focusMonth?: number;
 }) {
   const [width, setWidth] = useState(0);
   const cellH = mode.kind === "all" ? 27 : 22;
@@ -334,7 +337,9 @@ export function YearCalendar({
   // Months near the one in view render first; the rest fill in once the
   // screen has settled, in spacers of the exact same height (no shift).
   const { year: thisYear, month: thisMonth } = dateParts(today);
-  const focusPair = Math.floor(((year === thisYear ? thisMonth : 1) - 1) / 2);
+  const focusPair = Math.floor(
+    ((focusMonth ?? (year === thisYear ? thisMonth : 1)) - 1) / 2,
+  );
   const [full, setFull] = useState(false);
   useEffect(() => {
     const task = InteractionManager.runAfterInteractions(() => setFull(true));
@@ -357,6 +362,8 @@ export function YearCalendar({
       const gridTop = top + TITLE_H + TITLE_GAP + WEEK_H;
       const bottom = gridTop + rows * (cellH + ROW_GAP);
       if (y < bottom) {
+        // Days not drawn yet can't be picked.
+        if (!full && Math.abs(pair - focusPair) > 1) return null;
         const month = pair * 2 + 1 + side;
         const row = Math.floor((y - gridTop) / (cellH + ROW_GAP));
         const col = Math.floor(((x - side * (colW + COL_GAP)) / colW) * 7);

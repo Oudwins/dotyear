@@ -123,7 +123,14 @@ export function DetailCalendar({
         </View>
       </View>
       {view === "year" ? (
-        <YearCalendar year={year} today={today} mode={mode} picking={picking} />
+        // Detail pages show the year from January, so draw that first.
+        <YearCalendar
+          year={year}
+          today={today}
+          mode={mode}
+          picking={picking}
+          focusMonth={1}
+        />
       ) : (
         <MonthGrid
           year={year}
