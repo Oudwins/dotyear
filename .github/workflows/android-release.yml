@@ -32,6 +32,9 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: gradle-${{ runner.os }}-
 
+      - name: Use Maven Central mirror for Gradle
+        run: install -D .github/gradle/maven-central-mirror.gradle ~/.gradle/init.d/maven-central-mirror.gradle
+
       - name: Install dependencies
         run: nix develop -c pnpm install --frozen-lockfile
 
