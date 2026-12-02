@@ -224,7 +224,6 @@ function CalendarPage() {
               </div>
               {!single && <div className="text-muted text-sm">{title.sub}</div>}
               <LogChecklist
-                key={picking.selection.join(",")}
                 selection={picking.selection}
                 today={today}
                 onSaved={() => undefined}

@@ -231,7 +231,10 @@ export function Stepper({
     >
       <Pressable
         accessibilityLabel={`Fewer ${label}`}
-        onPress={() => onChange(clamp(value - 1))}
+        onPress={() => {
+          setText(null);
+          onChange(clamp(value - 1));
+        }}
         style={s.stepBtn}
       >
         <T size={18} color={c.accent}>
@@ -269,7 +272,10 @@ export function Stepper({
       />
       <Pressable
         accessibilityLabel={`More ${label}`}
-        onPress={() => onChange(clamp(value + 1))}
+        onPress={() => {
+          setText(null);
+          onChange(clamp(value + 1));
+        }}
         style={s.stepBtn}
       >
         <T size={18} color={c.accent}>

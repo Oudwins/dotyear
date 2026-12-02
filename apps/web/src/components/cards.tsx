@@ -399,7 +399,13 @@ export function CountryRow({
 }
 
 /** Sidebar: a country with a slim bar. */
-export function SideCountry({ view }: { view: CountryView }) {
+export function SideCountry({
+  view,
+  year,
+}: {
+  view: CountryView;
+  year: number;
+}) {
   const s = view.primary;
   const warn = s ? attentionStates.has(s.state) : false;
   return (
@@ -419,9 +425,7 @@ export function SideCountry({ view }: { view: CountryView }) {
             warn ? "text-warn font-bold" : "text-muted",
           )}
         >
-          {s
-            ? `${s.used}/${s.target}`
-            : `${view.presence.inYear(new Date().getFullYear())} days`}
+          {s ? `${s.used}/${s.target}` : `${view.presence.inYear(year)} days`}
         </span>
       </div>
       {s && (

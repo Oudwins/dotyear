@@ -4,6 +4,7 @@ import { Link, useRouter, useRouterState } from "@tanstack/react-router";
 
 import {
   countryView,
+  dateParts,
   habitShortCount,
   habitView,
   SWATCHES,
@@ -168,7 +169,11 @@ function Sidebar({ onAdd }: { onAdd: () => void }) {
         </Link>
       </h3>
       {countries.map((v) => (
-        <SideCountry key={v.country.code} view={v} />
+        <SideCountry
+          key={v.country.code}
+          view={v}
+          year={dateParts(today).year}
+        />
       ))}
       {countries.length === 0 && (
         <p className="text-faint px-2 text-[13px]">None yet</p>

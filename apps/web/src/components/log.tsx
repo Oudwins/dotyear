@@ -10,8 +10,8 @@ import {
   itemState,
   midnightQuestion,
   nextState,
-  nextSwatch,
   partialCount,
+  placesToCreate,
   selectionCounts,
   selectionTitle,
   sheetPlaces,
@@ -63,27 +63,19 @@ export function LogChecklist({
     snap.countries,
     snap.days,
     selection,
-    ticked,
     changes,
   );
   const both = countsForBoth(ticked.length, total);
+  // Places added here get their color now and become countries on save.
+  const pending = placesToCreate(changes, snap, today);
   const color = (code: string) =>
-    snap.countriesByCode.get(code)?.color ?? "var(--accent)";
+    snap.countriesByCode.get(code)?.color ??
+    pending.find((p) => p.code === code)?.color ??
+    "var(--accent)";
 
   const save = async () => {
     // Places added from this sheet become countries once they're saved.
-    const taken = [...snap.habits, ...snap.countries].map((x) => x.color);
-    for (const [code, on] of Object.entries(changes.places)) {
-      if (!on || snap.countriesByCode.has(code)) continue;
-      const color = nextSwatch(taken);
-      taken.push(color);
-      await getStore().saveCountry({
-        code,
-        color,
-        rules: [],
-        createdAt: today,
-      });
-    }
+    for (const country of pending) await getStore().saveCountry(country);
     await getStore().saveDays(applyLog(snap.days, selection, changes));
     setChanges(emptyChanges());
     onSaved();
@@ -155,7 +147,10 @@ export function LogChecklist({
               {midnight.prompt}
             </div>
             <Seg
-              options={ticked.map((c) => ({ value: c, label: countryName(c) }))}
+              options={midnight.options.map((c) => ({
+                value: c,
+                label: countryName(c),
+              }))}
               value={midnight.answer ?? ""}
               onChange={(v) => setChanges((c) => ({ ...c, midnight: v }))}
             />

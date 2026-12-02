@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useNavigate, useRouter } from "@tanstack/react-router";
+import { useMemo, useRef, useState } from "react";
+import { useBlocker, useNavigate, useRouter } from "@tanstack/react-router";
 
 import type { Country, Rule } from "@dotyear/core";
 import {
@@ -58,6 +58,17 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
   const [editing, setEditing] = useState<{ rule: Rule; isNew: boolean } | null>(
     null,
   );
+  // Leaving with unsaved changes (Cancel, Back, a link) asks first.
+  const [initial] = useState(draft);
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
+  const done = useRef(false);
+  useBlocker({
+    shouldBlockFn: () =>
+      dirty &&
+      !done.current &&
+      !window.confirm("Discard your changes to this country?"),
+    enableBeforeUnload: () => dirty && !done.current,
+  });
   const view = useMemo(
     () => countryView(draft, snap.days.values(), today),
     [draft, snap.days, today],
@@ -65,6 +76,7 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
 
   const save = async () => {
     await getStore().saveCountry(draft);
+    done.current = true;
     if (existing) router.history.back();
     else
       void navigate({
@@ -83,6 +95,7 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
     )
       return;
     await getStore().removeCountry(code);
+    done.current = true;
     void navigate({ to: "/", search: { tab: "countries" }, replace: true });
   };
 
@@ -100,16 +113,7 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
     <Screen narrow>
       <EditRow
         title={existing ? "Edit country" : "New country"}
-        onCancel={() => {
-          const changed =
-            JSON.stringify(draft) !==
-            JSON.stringify(existing ?? { ...draft, rules: [] });
-          if (
-            !changed ||
-            window.confirm("Discard your changes to this country?")
-          )
-            router.history.back();
-        }}
+        onCancel={() => router.history.back()}
         onSave={save}
         saveLabel={existing ? "Save" : "Add"}
       />
