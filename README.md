@@ -53,7 +53,7 @@ hash from the error. CI builds this package, so a stale hash fails CI.
 ## Android release
 
 `.github/workflows/android-release.yml` runs on every push to `master`: checks,
-a signed release APK, and a GitHub release `v1.0.<run number>` with
+a signed release APK, and a GitHub release `v0.0.<run number>` with
 `dotyear.apk` attached. Install it directly, or add this repository to
 [Obtainium](https://github.com/ImranR98/Obtainium) for updates.
 

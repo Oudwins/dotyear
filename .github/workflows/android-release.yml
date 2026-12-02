@@ -59,8 +59,8 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
           version_code=$GITHUB_RUN_NUMBER
           echo "ANDROID_VERSION_CODE=$version_code" >> "$GITHUB_ENV"
-          echo "APP_VERSION=1.0.$version_code" >> "$GITHUB_ENV"
-          echo "name=1.0.$version_code" >> "$GITHUB_OUTPUT"
+          echo "APP_VERSION=0.0.$version_code" >> "$GITHUB_ENV"
+          echo "name=0.0.$version_code" >> "$GITHUB_OUTPUT"
 
       - name: Build signed APK
         env:
