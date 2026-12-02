@@ -269,7 +269,10 @@ export function evaluateRule(rule: Rule, days: Iterable<Day>, today: ISODate) {
     return { date: fromDayNum(u), count: countAt(u, [T, u]) };
   };
 
-  return { status, forecast };
+  /** Whether the rule counts this day. */
+  const isCounted = (date: ISODate) => counted.has(toDayNum(date));
+
+  return { status, forecast, isCounted };
 }
 
 /** Sort key: the rule that most needs attention comes first. */

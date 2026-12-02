@@ -7,7 +7,9 @@ import type { ISODate } from "./dates";
 import type { Country, Day, Habit } from "./model";
 import { dayChanged, isEmptyDay } from "./logging";
 
-PouchDB.plugin(HttpAdapter).plugin(replication);
+// Register once: hot reloads can evaluate this module again with the same PouchDB.
+if (!("replicate" in PouchDB.prototype))
+  PouchDB.plugin(HttpAdapter).plugin(replication);
 
 /**
  * Data lives in a PouchDB database on the device (IndexedDB on the web,
@@ -272,7 +274,7 @@ export function createStore(options: StoreOptions) {
   return {
     db,
     ready,
-    subscribe(listener: () => void) {
+    subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
@@ -319,7 +321,7 @@ export function createStore(options: StoreOptions) {
       ready: syncReady,
       getConfig: () => syncConfig,
       getStatus: () => syncStatus,
-      subscribe(listener: () => void) {
+      subscribe: (listener: () => void) => {
         syncListeners.add(listener);
         return () => syncListeners.delete(listener);
       },
@@ -352,3 +354,41 @@ export function createStore(options: StoreOptions) {
 }
 
 export type Store = ReturnType<typeof createStore>;
+
+function host(url: string) {
+  const m = /^\w+:\/\/(?:[^@/]*@)?([^/]+)/.exec(url.trim());
+  return m?.[1] ?? url;
+}
+
+/** Title and detail for the sync status in Settings. */
+export function syncDescription(status: SyncStatus, config: SyncConfig) {
+  const time = (ts: number) => {
+    const d = new Date(ts);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  };
+  switch (status.state) {
+    case "off":
+      return {
+        title: "Sync is off",
+        detail: config.url
+          ? `Everything stays on this device. Turn sync on to use ${host(config.url)}.`
+          : "Everything stays on this device.",
+      };
+    case "connecting":
+      return { title: "Connecting…", detail: host(config.url) };
+    case "syncing":
+      return { title: "Syncing…", detail: host(config.url) };
+    case "synced":
+      return {
+        title: "Up to date",
+        detail: `${host(config.url)}${status.lastSynced ? `, last synced ${time(status.lastSynced)}` : ""}`,
+      };
+    case "offline":
+      return {
+        title: "Waiting to reconnect",
+        detail: `${status.error ?? "Offline."} Changes sync when the connection is back.`,
+      };
+    case "error":
+      return { title: "Can't sync", detail: status.error ?? "Sync failed." };
+  }
+}
