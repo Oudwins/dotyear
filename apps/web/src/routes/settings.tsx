@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { syncDescription } from "@dotyear/core";
@@ -17,6 +17,21 @@ import { useSnapshot, useSync } from "~/lib/hooks";
 export const Route = createFileRoute("/settings")({ component: SettingsPage });
 
 function SettingsPage() {
+  const { config, sync } = useSync();
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void sync.ready.then(() => live && setLoaded(true));
+    return () => {
+      live = false;
+    };
+  }, [sync]);
+  // The form starts from the saved settings, so wait until they're loaded.
+  if (!loaded) return <Screen narrow>{null}</Screen>;
+  return <SettingsForm key={JSON.stringify(config)} />;
+}
+
+function SettingsForm() {
   const snap = useSnapshot();
   const { status, config, sync } = useSync();
   const [draft, setDraft] = useState(config);

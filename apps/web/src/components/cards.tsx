@@ -7,9 +7,8 @@ import {
   countryName,
   countryShortName,
   deepen,
-  formatFull,
+  dropOutWording,
   formatLong,
-  formatShort,
   habitCell,
   reachAdvice,
   ruleAside,
@@ -17,7 +16,9 @@ import {
   ruleWording,
   stayAdvice,
   whereNowLine,
+  windowTitle,
   yearBounds,
+  yearKey,
 } from "@dotyear/core";
 
 import { Heatmap, splitPaint } from "./heatmap";
@@ -244,11 +245,7 @@ function whereTooltip(snap: Snapshot) {
 }
 
 function CountryKey({ snap, year }: { snap: Snapshot; year: number }) {
-  const inYear = snap.countries.filter((c) =>
-    [...snap.days.values()].some(
-      (d) => d.date.startsWith(String(year)) && d.places.includes(c.code),
-    ),
-  );
+  const inYear = yearKey(snap, year).countries;
   return (
     <div className="text-muted mt-2 flex flex-wrap gap-x-2.5 gap-y-1 text-[11.5px]">
       {inYear.map((c) => (
@@ -533,10 +530,8 @@ export function RuleCard({
           <div className="bg-surface mt-2.5 rounded-[18px] px-3.5 pt-[11px] pb-2.5">
             <div className="mb-2 flex items-center justify-between">
               <b className="text-[15.5px]">
-                The last{" "}
-                {s.rule.period.kind === "rolling" && s.rule.period.days === 365
-                  ? "12 months"
-                  : `${s.rule.period.kind === "rolling" ? s.rule.period.days : ""} days`}
+                {s.rule.period.kind === "rolling" &&
+                  windowTitle(s.rule.period.days)}
               </b>
               <span className="text-muted text-[12.5px]">
                 Each square is a day
@@ -553,23 +548,20 @@ export function RuleCard({
             <>
               <SectionTitle className="mt-3.5">When days drop out</SectionTitle>
               <div className="bg-surface overflow-hidden rounded-[18px]">
-                {s.dropOuts.map((d) => (
-                  <div
-                    key={d.from}
-                    className="border-line flex min-h-10 items-center gap-3 border-b px-3.5 py-2 last:border-b-0"
-                  >
-                    <span className="flex-1 text-[14.5px] font-bold">
-                      {d.count === 1
-                        ? "1 day drops out"
-                        : `${d.count} days drop out`}
-                    </span>
-                    <span className="text-muted text-[13px]">
-                      {d.from === d.to
-                        ? formatFull(d.from)
-                        : `${formatShort(d.from)} to ${formatFull(d.to)}`}
-                    </span>
-                  </div>
-                ))}
+                {s.dropOuts.map((d) => {
+                  const w = dropOutWording(d);
+                  return (
+                    <div
+                      key={d.from}
+                      className="border-line flex min-h-10 items-center gap-3 border-b px-3.5 py-2 last:border-b-0"
+                    >
+                      <span className="flex-1 text-[14.5px] font-bold">
+                        {w.title}
+                      </span>
+                      <span className="text-muted text-[13px]">{w.dates}</span>
+                    </div>
+                  );
+                })}
               </div>
             </>
           )}

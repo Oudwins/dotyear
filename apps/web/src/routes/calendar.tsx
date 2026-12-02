@@ -10,6 +10,7 @@ import {
   MONTHS,
   MONTHS_SHORT,
   selectionTitle,
+  yearKey,
 } from "@dotyear/core";
 
 import { DesktopMonth, MonthGrid, YearCalendar } from "~/components/calendars";
@@ -95,15 +96,7 @@ function CalendarPage() {
   );
 
   // The key names every country and habit shown this year.
-  const yearDays = [...snap.days.values()].filter(
-    (d) => dateParts(d.date).year === year,
-  );
-  const keyCountries = snap.countries.filter((c) =>
-    yearDays.some((d) => d.places.includes(c.code)),
-  );
-  const keyHabits = snap.habits.filter((h) =>
-    yearDays.some((d) => d.habits.includes(h.id)),
-  );
+  const { countries: keyCountries, habits: keyHabits } = yearKey(snap, year);
   const legend = (keyCountries.length > 0 || keyHabits.length > 0) && (
     <div className="text-muted flex flex-wrap gap-x-3 gap-y-[5px] px-0.5 pb-3 text-[12.5px]">
       {keyCountries.map((c) => (

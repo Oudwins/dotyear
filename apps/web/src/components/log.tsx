@@ -4,12 +4,14 @@ import { Link } from "@tanstack/react-router";
 import type { ISODate, LogChanges } from "@dotyear/core";
 import {
   applyLog,
-  asksMidnight,
   countryName,
+  countsForBoth,
   emptyChanges,
   itemState,
+  midnightQuestion,
   nextState,
   nextSwatch,
+  partialCount,
   selectionCounts,
   selectionTitle,
   sheetPlaces,
@@ -57,28 +59,38 @@ export function LogChecklist({
     (c) =>
       itemState(counts.places.get(c) ?? 0, total, changes.places[c]) !== "off",
   );
-  const showMidnight = asksMidnight(snap.countries) && ticked.length > 1;
+  const midnight = midnightQuestion(
+    snap.countries,
+    snap.days,
+    selection,
+    ticked,
+    changes,
+  );
+  const both = countsForBoth(ticked.length, total);
   const color = (code: string) =>
     snap.countriesByCode.get(code)?.color ?? "var(--accent)";
 
   const save = async () => {
+    // Places added from this sheet become countries once they're saved.
+    const taken = [...snap.habits, ...snap.countries].map((x) => x.color);
+    for (const [code, on] of Object.entries(changes.places)) {
+      if (!on || snap.countriesByCode.has(code)) continue;
+      const color = nextSwatch(taken);
+      taken.push(color);
+      await getStore().saveCountry({
+        code,
+        color,
+        rules: [],
+        createdAt: today,
+      });
+    }
     await getStore().saveDays(applyLog(snap.days, selection, changes));
     setChanges(emptyChanges());
     onSaved();
   };
 
-  const addPlace = async (code: string) => {
-    if (!snap.countriesByCode.has(code))
-      await getStore().saveCountry({
-        code,
-        color: nextSwatch(
-          [...snap.habits, ...snap.countries].map((x) => x.color),
-        ),
-        rules: [],
-        createdAt: today,
-      });
+  const addPlace = (code: string) =>
     setChanges((c) => ({ ...c, places: { ...c.places, [code]: true } }));
-  };
 
   const title = selectionTitle(selection);
   const nothing = places.length === 0 && snap.habits.length === 0;
@@ -117,14 +129,9 @@ export function LogChecklist({
                   <TriBox state={state} color={color(code)} />
                   <Flag code={code} size={18} />
                   <span className="flex-1 font-bold">{countryName(code)}</span>
-                  {total > 1 &&
-                    n > 0 &&
-                    n < total &&
-                    changes.places[code] === undefined && (
-                      <span className="text-muted text-[12.5px]">
-                        {n} of {total} days
-                      </span>
-                    )}
+                  <span className="text-muted text-[12.5px]">
+                    {partialCount(n, total, changes.places[code])}
+                  </span>
                 </button>
               );
             })}
@@ -134,24 +141,22 @@ export function LogChecklist({
             Add the country you were in, and it counts from then on.
           </p>
         )}
-        {ticked.length === 2 && !showMidnight && total === 1 && (
-          <p className="text-muted px-1 pt-1.5 text-sm">
-            This day counts for both.
-          </p>
+        {both && !midnight.ask && (
+          <p className="text-muted px-1 pt-1.5 text-sm">{both}</p>
         )}
-        {showMidnight && (
+        {midnight.ask && (
           <div className="mt-3">
-            <div className="text-muted px-1 pb-1.5 text-sm">
-              Where were you at midnight? One of your rules counts that way.
+            <div
+              className={cx(
+                "px-1 pb-1.5 text-sm",
+                midnight.missing ? "text-warn" : "text-muted",
+              )}
+            >
+              {midnight.prompt}
             </div>
             <Seg
               options={ticked.map((c) => ({ value: c, label: countryName(c) }))}
-              value={
-                changes.midnight ??
-                (selection.length === 1
-                  ? (snap.days.get(selection[0] ?? "")?.midnight ?? "")
-                  : "")
-              }
+              value={midnight.answer ?? ""}
               onChange={(v) => setChanges((c) => ({ ...c, midnight: v }))}
             />
           </div>
@@ -180,11 +185,9 @@ export function LogChecklist({
                   <TriBox state={state} color={h.color} />
                   <Dot color={h.color} ring={h.kind === "avoid"} />
                   <span className="flex-1 font-bold">{h.name}</span>
-                  {total > 1 && n > 0 && changes.habits[h.id] === undefined && (
-                    <span className="text-muted text-[12.5px]">
-                      {n} of {total} days
-                    </span>
-                  )}
+                  <span className="text-muted text-[12.5px]">
+                    {partialCount(n, total, changes.habits[h.id])}
+                  </span>
                 </button>
               );
             })}
@@ -202,7 +205,10 @@ export function LogChecklist({
       <Button
         className={cx("mt-3 flex-none")}
         onClick={save}
-        disabled={nothing && Object.keys(changes.places).length === 0}
+        disabled={
+          (nothing && Object.keys(changes.places).length === 0) ||
+          midnight.missing
+        }
       >
         {title.save}
       </Button>
@@ -237,12 +243,8 @@ export function LogSheet({
       className="h-[min(560px,62dvh)] lg:h-auto"
     >
       <SheetHead title={title.title} sub={title.sub} onClose={onClose} />
-      <LogChecklist
-        key={selection.join(",")}
-        selection={selection}
-        today={today}
-        onSaved={onClose}
-      />
+      {/* Ticks stay while you change the picked days; closing resets them. */}
+      <LogChecklist selection={selection} today={today} onSaved={onClose} />
     </Sheet>
   );
 }

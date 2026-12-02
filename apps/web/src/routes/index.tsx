@@ -91,10 +91,19 @@ function Home() {
       />
     </div>
   );
-  const hiddenNote = snap.habits.length > habits.length && (
+  const hidden = snap.habits.filter((h) => !h.showOnHome);
+  const hiddenNote = hidden.length > 0 && (
     <p className="text-muted px-1 py-1 text-[13px]">
-      {snap.habits.length - habits.length} hidden from Home. They still show in
-      the Calendar.
+      Hidden from Home:{" "}
+      {hidden.map((h, i) => (
+        <span key={h.id}>
+          {i > 0 && ", "}
+          <Link to="/habits/$id" params={{ id: h.id }} className="text-accent">
+            {h.name}
+          </Link>
+        </span>
+      ))}
+      . They still show in the Calendar.
     </p>
   );
 

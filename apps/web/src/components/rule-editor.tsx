@@ -1,15 +1,24 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 
-import type { Period, Rule } from "@dotyear/core";
+import type { Rule } from "@dotyear/core";
 import {
-  countryName,
+  alertChoices,
+  countriesFlags,
+  countriesLabel,
+  defaultAlert,
   fixedAim,
-  isoDate,
-  MONTHS,
+  MONTH_CHOICES,
+  PERIOD_CHOICES,
+  periodChoice,
+  periodFor,
   PRESET_ORDER,
   PRESETS,
-  SCHENGEN,
+  ruleHelp,
+  ruleProblems,
+  startDaysIn,
+  yearStartOf,
+  yearStartPeriod,
 } from "@dotyear/core";
 
 import { useIsDesktop } from "~/lib/hooks";
@@ -25,22 +34,6 @@ import {
   Stepper,
 } from "./primitives";
 import { EditRow } from "./shell";
-
-const PERIODS = [
-  { value: "calendar", label: "Calendar year" },
-  { value: "from-date", label: "Year from a date" },
-  { value: "rolling", label: "Rolling window" },
-  { value: "stay", label: "Each stay" },
-] as const;
-type PeriodChoice = (typeof PERIODS)[number]["value"];
-
-function periodChoice(p: Period): PeriodChoice {
-  if (p.kind === "year") return p.starts === "01-01" ? "calendar" : "from-date";
-  return p.kind;
-}
-
-const LIMIT_ALERTS = [null, 3, 5, 7, 10, 14, 30];
-const GOAL_ALERTS = [null, 0, 14, 30];
 
 const select = "max-w-[60%] bg-transparent text-right font-bold outline-none";
 
@@ -72,26 +65,9 @@ export function RuleEditor({
   const aimFixed = fixedAim(rule);
   const isLimit = rule.aim === "stay-under";
   const choice = periodChoice(rule.period);
-  const [startMonth = 1, startDay = 1] =
-    rule.period.kind === "year"
-      ? rule.period.starts.split("-").map(Number)
-      : [];
-  const canSave = rule.name.trim().length > 0 && rule.countries.length > 0;
-  const schengenGroup =
-    rule.countries.length === SCHENGEN.length &&
-    SCHENGEN.every((c) => rule.countries.includes(c));
-
-  const setPeriod = (c: PeriodChoice) => {
-    const period: Period =
-      c === "calendar"
-        ? { kind: "year", starts: "01-01" }
-        : c === "from-date"
-          ? { kind: "year", starts: "04-06" }
-          : c === "rolling"
-            ? { kind: "rolling", days: 180 }
-            : { kind: "stay" };
-    set({ period });
-  };
+  const start = yearStartOf(rule.period);
+  const problems = ruleProblems(rule);
+  const canSave = problems.length === 0;
 
   const body: ReactNode = (
     <>
@@ -134,7 +110,7 @@ export function RuleEditor({
             { value: "reach", label: "Reach it" },
           ]}
           value={rule.aim}
-          onChange={(aim) => set({ aim, alert: aim === "reach" ? 0 : 14 })}
+          onChange={(aim) => set({ aim, alert: defaultAlert(aim) })}
         />
       )}
       <Field>
@@ -178,13 +154,13 @@ export function RuleEditor({
         role="radiogroup"
         aria-label="Counted over"
       >
-        {PERIODS.map((p) => (
+        {PERIOD_CHOICES.map((p) => (
           <button
             key={p.value}
             type="button"
             role="radio"
             aria-checked={choice === p.value}
-            onClick={() => setPeriod(p.value)}
+            onClick={() => set({ period: periodFor(p.value) })}
             className={cx(
               "rounded-[12px] border-[1.5px] px-1.5 py-2.5 text-center text-[13.5px]",
               choice === p.value
@@ -214,22 +190,18 @@ export function RuleEditor({
             <span className="flex gap-2">
               <select
                 aria-label="Start day"
-                value={startDay}
+                value={start.day}
                 onChange={(e) =>
                   set({
-                    period: {
-                      kind: "year",
-                      starts: isoDate(
-                        2001,
-                        startMonth,
-                        Number(e.target.value),
-                      ).slice(5),
-                    },
+                    period: yearStartPeriod(
+                      start.month,
+                      Number(e.target.value),
+                    ),
                   })
                 }
                 className="bg-transparent font-bold outline-none"
               >
-                {Array.from({ length: startMonth === 2 ? 28 : 31 }, (_, i) => (
+                {Array.from({ length: startDaysIn(start.month) }, (_, i) => (
                   <option key={i} value={i + 1}>
                     {i + 1}
                   </option>
@@ -237,24 +209,17 @@ export function RuleEditor({
               </select>
               <select
                 aria-label="Start month"
-                value={startMonth}
+                value={start.month}
                 onChange={(e) =>
                   set({
-                    period: {
-                      kind: "year",
-                      starts: isoDate(
-                        2001,
-                        Number(e.target.value),
-                        Math.min(startDay, 28),
-                      ).slice(5),
-                    },
+                    period: yearStartPeriod(Number(e.target.value), start.day),
                   })
                 }
                 className="bg-transparent font-bold outline-none"
               >
-                {MONTHS.map((m, i) => (
-                  <option key={m} value={i + 1}>
-                    {m}
+                {MONTH_CHOICES.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
                   </option>
                 ))}
               </select>
@@ -271,16 +236,10 @@ export function RuleEditor({
             onClick={() => setPickingCountries(true)}
             className="flex min-w-0 items-center gap-1.5 font-bold"
           >
-            {rule.countries.slice(0, 3).map((c) => (
+            {countriesFlags(rule.countries, country).map((c) => (
               <Flag key={c} code={c} size={14} />
             ))}
-            <span className="truncate">
-              {schengenGroup
-                ? `${SCHENGEN.length} Schengen countries`
-                : rule.countries.length === 1
-                  ? countryName(rule.countries[0] ?? "")
-                  : `${rule.countries.length} countries`}
-            </span>
+            <span className="truncate">{countriesLabel(rule.countries)}</span>
             <span className="border-chevron ml-1.5 size-[7px] flex-none rotate-45 border-t-2 border-r-2" />
           </button>
         </FieldRow>
@@ -321,6 +280,7 @@ export function RuleEditor({
                 id="rule-from"
                 type="date"
                 value={rule.validFrom ?? ""}
+                max={rule.validTo ?? undefined}
                 onChange={(e) => set({ validFrom: e.target.value || null })}
                 className="bg-transparent text-right font-bold outline-none"
               />
@@ -348,34 +308,20 @@ export function RuleEditor({
             }
             className={select}
           >
-            {(isLimit ? LIMIT_ALERTS : GOAL_ALERTS).map((n) => (
-              <option key={n ?? "off"} value={n ?? ""}>
-                {n === null
-                  ? "Off"
-                  : isLimit
-                    ? `${n} days before`
-                    : n === 0
-                      ? "If I fall behind"
-                      : `With ${n} days to spare`}
+            {alertChoices(rule.aim).map((a) => (
+              <option key={a.value ?? "off"} value={a.value ?? ""}>
+                {a.label}
               </option>
             ))}
           </select>
         </FieldRow>
       </Field>
-      <p className="text-muted px-1 pt-1.5 text-[13px]">
-        {rule.countries.length > 1
-          ? "A day in any of these countries counts once, even if you were in two of them that day. "
-          : ""}
-        {rule.dayCounts === "any-time"
-          ? "Arrival and departure days both count."
-          : "A day counts where you were at the end of it. The log asks when a day has two places."}
-        {!isLimit &&
-        rule.period.kind !== "year" &&
-        rule.alert !== null &&
-        !rule.validTo
-          ? " Alerts for this goal need an end date under In force."
-          : ""}
-      </p>
+      {problems[0] && (
+        <p className="text-warn px-1 pt-1.5 text-[13px] font-bold" role="alert">
+          {problems[0]}
+        </p>
+      )}
+      <p className="text-muted px-1 pt-1.5 text-[13px]">{ruleHelp(rule)}</p>
       <SectionTitle className="mt-3.5 mb-2">Note</SectionTitle>
       <textarea
         value={rule.note}

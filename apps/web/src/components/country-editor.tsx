@@ -100,7 +100,16 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
     <Screen narrow>
       <EditRow
         title={existing ? "Edit country" : "New country"}
-        onCancel={() => router.history.back()}
+        onCancel={() => {
+          const changed =
+            JSON.stringify(draft) !==
+            JSON.stringify(existing ?? { ...draft, rules: [] });
+          if (
+            !changed ||
+            window.confirm("Discard your changes to this country?")
+          )
+            router.history.back();
+        }}
         onSave={save}
         saveLabel={existing ? "Save" : "Add"}
       />
