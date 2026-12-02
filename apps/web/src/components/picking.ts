@@ -76,7 +76,7 @@ export function useDayPicking(
   const gridProps = {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       const date = dayOf(e.target);
-      if (e.button !== 0 || !date) return;
+      if (e.button !== 0 || !date || date > today) return;
       // Touch captures the pointer to the first day; release it so the
       // others see it move.
       if (
@@ -89,14 +89,14 @@ export function useDayPicking(
     onPointerOver: (e: React.PointerEvent<HTMLElement>) => {
       const d = drag.current;
       const date = dayOf(e.target);
-      if (!d || !date || d.last === date) return;
+      if (!d || !date || date > today || d.last === date) return;
       d.last = date;
       const [from, to] = d.anchor < date ? [d.anchor, date] : [date, d.anchor];
       setSelection(dateRange(from, to < today ? to : today));
     },
     onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
       const date = dayOf(e.target);
-      if (!date || (e.key !== "Enter" && e.key !== " ")) return;
+      if (!date || date > today || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault();
       tap(date);
     },

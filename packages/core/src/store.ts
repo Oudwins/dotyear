@@ -29,6 +29,8 @@ type WriteDoc = StoredDoc | { _id: string; _rev?: string; _deleted: true };
 
 export interface Snapshot {
   ready: boolean;
+  /** Set when the data on this device couldn't be opened. */
+  error: string | null;
   habits: Habit[];
   countries: Country[];
   days: ReadonlyMap<ISODate, Day>;
@@ -77,6 +79,16 @@ const idFor = {
   day: (date: string) => `day:${date}`,
 };
 
+/**
+ * Colors arrive from other devices through sync and end up in styles and
+ * markup, so only plain hex colors are let through.
+ */
+export function safeColor(color: unknown) {
+  return typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)
+    ? color
+    : "#9AA6AE";
+}
+
 function strip<T extends object>(doc: T) {
   const { _id, _rev, type, ...rest } = doc as T & {
     _id?: string;
@@ -116,6 +128,7 @@ export function createStore(options: StoreOptions) {
   const days = new Map<ISODate, Day>();
   const revs = new Map<string, string>();
 
+  let loadError: string | null = null;
   let snapshot: Snapshot = build(false);
   const listeners = new Set<() => void>();
 
@@ -126,6 +139,7 @@ export function createStore(options: StoreOptions) {
         a.createdAt.localeCompare(b.createdAt) || key(a).localeCompare(key(b));
     return {
       ready,
+      error: loadError,
       habits: [...habits.values()].sort(byCreation((h) => h.id)),
       countries: [...countries.values()].sort(byCreation((c) => c.code)),
       days: new Map(days),
@@ -159,10 +173,16 @@ export function createStore(options: StoreOptions) {
     const d = doc as StoredDoc;
     if (d._rev) revs.set(id, d._rev);
     // Ignore anything else a shared CouchDB database may hold (design docs).
-    if (id.startsWith("habit:")) habits.set(id.slice(6), strip(d) as Habit);
-    else if (id.startsWith("country:"))
-      countries.set(id.slice(8), strip(d) as Country);
-    else if (id.startsWith("day:")) {
+    if (id.startsWith("habit:")) {
+      const habit = strip(d) as Habit;
+      habits.set(id.slice(6), { ...habit, color: safeColor(habit.color) });
+    } else if (id.startsWith("country:")) {
+      const country = strip(d) as Country;
+      countries.set(id.slice(8), {
+        ...country,
+        color: safeColor(country.color),
+      });
+    } else if (id.startsWith("day:")) {
       // Cleared days are kept as empty docs (see dayDocs); they aren't shown.
       const day = strip(d) as Day;
       if (isEmptyDay(day)) days.delete(day.date);
@@ -172,11 +192,18 @@ export function createStore(options: StoreOptions) {
 
   let feed: PouchDB.Core.Changes<Doc> | null = null;
   const ready = (async () => {
-    const all = await db.allDocs({
-      include_docs: true,
-      conflicts: true,
-      update_seq: true,
-    });
+    const all = await db
+      .allDocs({ include_docs: true, conflicts: true, update_seq: true })
+      .catch((err: unknown) => {
+        // Show the app (with the error) rather than nothing at all.
+        loadError = err instanceof Error ? err.message : String(err);
+        return null;
+      });
+    if (!all) {
+      snapshot = build(true);
+      listeners.forEach((l) => l());
+      return;
+    }
     for (const row of all.rows) if (row.doc) apply(row.doc as StoredDoc);
     snapshot = build(true);
     listeners.forEach((l) => l());

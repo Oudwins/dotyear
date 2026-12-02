@@ -130,14 +130,17 @@ function CalendarPage() {
 
   // Year view opens on the month you were looking at (the current one at
   // first), before the first paint so the page never visibly jumps.
+  // Only when switching view or year, not on every month step.
+  const scrolledFor = useRef<string | null>(null);
   useLayoutEffect(() => {
+    const key = `${view}-${year}`;
+    if (scrolledFor.current === key) return;
+    scrolledFor.current = key;
     if (view === "year")
       document
         .querySelector(`[data-month="${month}"]`)
         ?.scrollIntoView({ block: "start" });
-    // Only when switching view or year, not on every month step.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [view, year]);
+  }, [view, year, month]);
 
   // When the sheet opens over the picked day, nudge it up just enough to stay
   // visible. Later taps change the pick without moving the page.

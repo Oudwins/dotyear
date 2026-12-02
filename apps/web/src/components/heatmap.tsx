@@ -3,7 +3,7 @@ import { memo, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { ISODate } from "@dotyear/core";
-import { heatmapLayout } from "@dotyear/core";
+import { formatLong, heatmapLayout } from "@dotyear/core";
 
 import { cx } from "./primitives";
 
@@ -15,6 +15,10 @@ export function splitPaint(colors: string[]): CellPaint {
   if (colors.length === 1) return colors[0] ?? null;
   return `linear-gradient(135deg, ${colors[0]} 0 50%, ${colors[1]} 50%)`;
 }
+
+/** Values going into the markup can't break out of their attribute. */
+const escape = (s: string) =>
+  s.replace(/[&"<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const dateOf = (target: EventTarget | null) =>
   target instanceof HTMLElement ? target.dataset.d : undefined;
@@ -60,12 +64,16 @@ export const Heatmap = memo(function Heatmap({
         out += `<i class="hm-f"></i>`;
         continue;
       }
-      const bg = paint(date) ?? "var(--empty)";
+      const bg = escape(paint(date) ?? "var(--empty)");
       const cls = date === today ? "hm-d hm-t" : "hm-d";
-      out += `<i class="${cls}" data-d="${date}" style="background:${bg}"></i>`;
+      // Pickable days are labelled buttons for screen readers.
+      const a11y = onPick
+        ? ` role="button" aria-label="${formatLong(date)}"`
+        : "";
+      out += `<i class="${cls}" data-d="${date}"${a11y} style="background:${bg}"></i>`;
     }
     return out;
-  }, [layout, today, paint]);
+  }, [layout, today, paint, onPick]);
 
   return (
     <div onMouseLeave={() => setHover(null)}>
@@ -88,7 +96,7 @@ export const Heatmap = memo(function Heatmap({
         ))}
       </div>
       <div
-        role="img"
+        role={onPick ? "group" : "img"}
         aria-label={`Days from ${from} to ${to}`}
         className={cx("hm grid", large && "hm-lg", onPick && "hm-pick")}
         style={{

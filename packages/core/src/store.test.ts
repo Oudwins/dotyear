@@ -193,4 +193,22 @@ describe("store", () => {
     const expected = { date: "2026-12-05", places: ["ES"], habits: [] };
     expect(c.getSnapshot().days.get("2026-12-05")).toEqual(expected);
   });
+
+  it("only lets plain hex colors through", async () => {
+    const store = make("colors");
+    await store.ready;
+    await store.db.put({
+      _id: "habit:x",
+      type: "habit",
+      id: "x",
+      name: "X",
+      kind: "do",
+      color: 'red"><img src=x onerror=alert(1)>',
+      remindAfter: null,
+      showOnHome: true,
+      createdAt: "2026-01-01",
+    } as never);
+    await tick();
+    expect(store.getSnapshot().habitsById.get("x")?.color).toBe("#9AA6AE");
+  });
 });

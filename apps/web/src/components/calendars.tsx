@@ -97,7 +97,7 @@ const YearMonth = memo(function YearMonth({
   const lead = weekday(first);
   const dim = daysInMonth(year, month);
   return (
-    <div key={name} data-month={month} className="offscreen-skip scroll-mt-16">
+    <div key={name} data-month={month} className="scroll-mt-16">
       <div
         className={cx(
           "display mb-[5px] ml-[3px] text-[14.5px] font-bold tracking-normal",

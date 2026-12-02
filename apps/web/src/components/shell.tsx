@@ -28,11 +28,25 @@ export function Shell({ children }: { children: ReactNode }) {
   const path = useRouterState({ select: (s) => s.location.pathname });
   const [adding, setAdding] = useState(false);
   const editing = path.endsWith("/edit") || path.endsWith("/new");
-  const { ready } = useSnapshot();
+  const { ready, error } = useSnapshot();
 
   // Draw nothing until the stored data is loaded (a few ms), rather than
   // empty lists that then fill in.
   if (!ready) return <div className="bg-app h-dvh" />;
+  if (error)
+    return (
+      <div className="bg-app grid h-dvh place-items-center p-6 text-center">
+        <div>
+          <p className="display text-xl font-bold">
+            Can't open your data in this browser
+          </p>
+          <p className="text-muted mt-1 text-sm">
+            {error}. Private windows and full storage can block it; try a normal
+            window.
+          </p>
+        </div>
+      </div>
+    );
 
   if (desktop)
     return (
