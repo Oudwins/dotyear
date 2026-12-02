@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import { FlatList } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 import { searchCountries } from "@dotyear/core";
 
-import { Flag, T } from "~/components/ui";
+import { Flag, Press, T } from "~/components/ui";
 import { useSnapshot } from "~/lib/hooks";
 import { c, font } from "~/lib/theme";
 
@@ -34,7 +34,7 @@ export default function NewCountry() {
           justifyContent: "space-between",
         }}
       >
-        <Pressable
+        <Press
           onPress={() =>
             router.canGoBack() ? router.back() : router.replace("/")
           }
@@ -43,7 +43,7 @@ export default function NewCountry() {
           <T size={16} color={c.accent}>
             Cancel
           </T>
-        </Pressable>
+        </Press>
         <T f="bodyBold">Add a country</T>
         <View style={{ width: 50 }} />
       </View>
@@ -80,7 +80,7 @@ export default function NewCountry() {
         renderItem={({ item }) => {
           const tracked = snap.countriesByCode.has(item.code);
           return (
-            <Pressable
+            <Press
               onPress={() =>
                 tracked
                   ? router.replace({
@@ -111,7 +111,7 @@ export default function NewCountry() {
                   Added
                 </T>
               ) : null}
-            </Pressable>
+            </Press>
           );
         }}
       />

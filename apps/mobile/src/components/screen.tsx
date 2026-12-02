@@ -1,14 +1,14 @@
 import type { ReactNode, RefObject } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
 import type { ScrollView as GestureScrollView } from "react-native-gesture-handler";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 
 import { c } from "~/lib/theme";
 import { ChevronLeft } from "./icons";
-import { T } from "./ui";
+import { Press, T } from "./ui";
 
 /** A page that scrolls on its own, with an optional dock pinned at the bottom. */
 export function Screen({
@@ -93,7 +93,7 @@ export function NavRow({
       }}
     >
       {back ? (
-        <Pressable
+        <Press
           onPress={() =>
             router.canGoBack() ? router.back() : router.replace("/")
           }
@@ -104,7 +104,7 @@ export function NavRow({
           <T size={16} color={c.accent}>
             {back}
           </T>
-        </Pressable>
+        </Press>
       ) : (
         <View />
       )}
@@ -136,13 +136,13 @@ export function EditRow({
         justifyContent: "space-between",
       }}
     >
-      <Pressable onPress={onCancel} hitSlop={8}>
+      <Press onPress={onCancel} hitSlop={8}>
         <T size={16} color={c.accent}>
           Cancel
         </T>
-      </Pressable>
+      </Press>
       <T f="bodyBold">{title}</T>
-      <Pressable
+      <Press
         onPress={onSave}
         disabled={!canSave}
         hitSlop={8}
@@ -151,7 +151,7 @@ export function EditRow({
         <T f="bodyBold" size={16} color={c.accent}>
           {saveLabel}
         </T>
-      </Pressable>
+      </Press>
     </View>
   );
 }

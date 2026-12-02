@@ -5,9 +5,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ISODate } from "@dotyear/core";
 import {
   countryName,
-  countryView,
-  dayLook,
+  dayLooks,
   presenceLine,
+  snapshotViews,
   tint,
 } from "@dotyear/core";
 
@@ -27,14 +27,14 @@ export default function CountryPage() {
   const router = useRouter();
   const country = snap.countriesByCode.get(code);
   const view = useMemo(
-    () => (country ? countryView(country, snap.days.values(), today) : null),
-    [country, snap.days, today],
+    () =>
+      country
+        ? (snapshotViews(snap, today).countries.get(country.code) ?? null)
+        : null,
+    [country, snap, today],
   );
-  const look = useCallback(
-    (date: ISODate) =>
-      dayLook(snap.days.get(date), snap.countriesByCode, snap.habitsById),
-    [snap],
-  );
+  // Day colors are worked out once per data change and shared.
+  const look = useMemo(() => dayLooks(snap), [snap]);
   const has = useCallback(
     (d: ISODate) => view?.presence.dates.has(d) ?? false,
     [view],

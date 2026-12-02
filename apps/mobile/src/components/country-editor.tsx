@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, View } from "react-native";
+import { Alert, View } from "react-native";
 import { useNavigation, useRouter } from "expo-router";
 
 import type { Country, Rule } from "@dotyear/core";
@@ -23,6 +23,7 @@ import {
   Chevron,
   Flag,
   LinkText,
+  Press,
   SectionTitle,
   Swatches,
   T,
@@ -184,7 +185,7 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
             const warn =
               s.state === "warn" || s.state === "over" || s.state === "behind";
             return (
-              <Pressable
+              <Press
                 key={s.rule.id}
                 onPress={() => setEditing({ rule: s.rule, isNew: false })}
                 style={{
@@ -217,7 +218,7 @@ function CountryForm({ code, existing }: { code: string; existing?: Country }) {
                   </T>
                 </View>
                 <Chevron />
-              </Pressable>
+              </Press>
             );
           })}
         </View>

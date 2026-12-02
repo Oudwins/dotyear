@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal, Pressable, TextInput, View } from "react-native";
+import { Modal, TextInput, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -36,6 +36,7 @@ import {
   Field,
   FieldRow,
   Flag,
+  Press,
   SectionTitle,
   Seg,
   Stepper,
@@ -104,7 +105,7 @@ export function RuleEditor({
             {PRESET_ORDER.map((p) => {
               const on = rule.preset === p;
               return (
-                <Pressable
+                <Press
                   key={p}
                   accessibilityRole="button"
                   accessibilityState={{ selected: on }}
@@ -127,7 +128,7 @@ export function RuleEditor({
                   >
                     {PRESETS[p].label}
                   </T>
-                </Pressable>
+                </Press>
               );
             })}
           </ScrollView>
@@ -196,7 +197,7 @@ export function RuleEditor({
             {PERIOD_CHOICES.map((p) => {
               const on = choice === p.value;
               return (
-                <Pressable
+                <Press
                   key={p.value}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
@@ -218,7 +219,7 @@ export function RuleEditor({
                   >
                     {p.label}
                   </T>
-                </Pressable>
+                </Press>
               );
             })}
           </View>
@@ -264,7 +265,7 @@ export function RuleEditor({
           </SectionTitle>
           <Field>
             <FieldRow label="Countries">
-              <Pressable
+              <Press
                 onPress={() => setPickingCountries(true)}
                 style={{
                   flexDirection: "row",
@@ -280,7 +281,7 @@ export function RuleEditor({
                   {countriesLabel(rule.countries)}
                 </T>
                 <Chevron />
-              </Pressable>
+              </Press>
             </FieldRow>
             <OptionRow
               last
@@ -295,22 +296,22 @@ export function RuleEditor({
           </Field>
           <Field style={{ marginTop: 8 }}>
             <FieldRow label="In force from">
-              <Pressable
+              <Press
                 onPress={() => setPickingDate("from")}
                 style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
               >
                 <T f="bodyBold">{dateLabel(rule.validFrom, "Always")}</T>
                 <Chevron />
-              </Pressable>
+              </Press>
             </FieldRow>
             <FieldRow label="Until">
-              <Pressable
+              <Press
                 onPress={() => setPickingDate("to")}
                 style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
               >
                 <T f="bodyBold">{dateLabel(rule.validTo, "No end")}</T>
                 <Chevron />
-              </Pressable>
+              </Press>
             </FieldRow>
             <OptionRow
               last

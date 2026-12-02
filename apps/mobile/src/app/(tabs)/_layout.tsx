@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tabs } from "expo-router";
 
@@ -11,7 +11,7 @@ import {
   SettingsIcon,
 } from "~/components/icons";
 import { AddSheet } from "~/components/sheets";
-import { T } from "~/components/ui";
+import { Press, T } from "~/components/ui";
 import { useSync } from "~/lib/hooks";
 import { c } from "~/lib/theme";
 
@@ -51,7 +51,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
     const on = current === name;
     const color = on ? c.accent : c.muted;
     return (
-      <Pressable
+      <Press
         key={name}
         accessibilityRole="tab"
         accessibilityState={{ selected: on }}
@@ -83,7 +83,7 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
             }}
           />
         ) : null}
-      </Pressable>
+      </Press>
     );
   };
   return (

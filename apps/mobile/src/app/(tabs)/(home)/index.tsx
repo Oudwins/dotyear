@@ -1,9 +1,9 @@
-import { useMemo, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { InteractionManager, useWindowDimensions, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import type { ISODate } from "@dotyear/core";
-import { countryView, dateParts, habitView } from "@dotyear/core";
+import { dateParts, snapshotViews } from "@dotyear/core";
 
 import { CountryRow, HabitCard, WhereCard } from "~/components/cards";
 import { LOG_SHEET_SHARE, LogSheet } from "~/components/log";
@@ -26,22 +26,36 @@ export default function Home() {
   const [picking, setPicking] = useState(false);
   const [logging, setLogging] = useState<ISODate[]>([]);
 
+  // One computation per data change, shared with the detail pages.
+  const views = snapshotViews(snap, today);
   const habits = useMemo(
     () =>
-      snap.habits
-        .filter((h) => h.showOnHome)
-        .map((h) => habitView(h, snap.days.values(), today, year)),
-    [snap, today, year],
+      snap.habits.flatMap((h) => {
+        const v = h.showOnHome ? views.habits.get(h.id) : undefined;
+        return v ? [v] : [];
+      }),
+    [snap, views],
   );
   const countries = useMemo(
-    () => snap.countries.map((x) => countryView(x, snap.days.values(), today)),
-    [snap, today],
+    () =>
+      snap.countries.flatMap((x) => {
+        const v = views.countries.get(x.code);
+        return v ? [v] : [];
+      }),
+    [snap, views],
   );
+  // Both panels stay mounted so switching is instant; the one not shown
+  // first mounts once the screen has settled.
+  const [both, setBoth] = useState(false);
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => setBoth(true));
+    return () => task.cancel();
+  }, []);
   const anyPlaces = useMemo(
     () => [...snap.days.values()].some((d) => d.places.length > 0),
     [snap.days],
   );
-  const pick = (date: ISODate) => setLogging([date]);
+  const pick = useCallback((date: ISODate) => setLogging([date]), []);
 
   const addHabit = (
     <SmallButton onPress={() => router.push("/habits/new")}>
@@ -85,72 +99,82 @@ export default function Home() {
           onPress={() => setPicking(true)}
         />
       </View>
-      {!snap.ready ? null : tab === "habits" ? (
+      {snap.ready ? (
         <>
-          {habits.map((v) => (
-            <HabitCard
-              key={v.habit.id}
-              view={v}
-              year={year}
-              today={today}
-              onPick={pick}
-            />
-          ))}
-          {snap.habits.length === 0 ? (
-            <Empty title="No habits yet" action={addHabit}>
-              Add something you do, or something you're cutting out. Its year
-              fills in here as you log days.
-            </Empty>
+          {tab === "habits" || both ? (
+            <View style={tab === "habits" ? undefined : { display: "none" }}>
+              {habits.map((v) => (
+                <HabitCard
+                  key={v.habit.id}
+                  view={v}
+                  year={year}
+                  today={today}
+                  onPick={pick}
+                />
+              ))}
+              {snap.habits.length === 0 ? (
+                <Empty title="No habits yet" action={addHabit}>
+                  Add something you do, or something you're cutting out. Its
+                  year fills in here as you log days.
+                </Empty>
+              ) : null}
+              {snap.habits.length > habits.length ? (
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 6,
+                    paddingHorizontal: 4,
+                    paddingVertical: 4,
+                  }}
+                >
+                  <T size={13} color={c.muted}>
+                    Hidden from Home:
+                  </T>
+                  {snap.habits
+                    .filter((h) => !h.showOnHome)
+                    .map((h) => (
+                      <LinkText
+                        key={h.id}
+                        size={13}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/habits/[id]",
+                            params: { id: h.id },
+                          })
+                        }
+                      >
+                        {h.name}
+                      </LinkText>
+                    ))}
+                </View>
+              ) : null}
+            </View>
           ) : null}
-          {snap.habits.length > habits.length ? (
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: 6,
-                paddingHorizontal: 4,
-                paddingVertical: 4,
-              }}
-            >
-              <T size={13} color={c.muted}>
-                Hidden from Home:
-              </T>
-              {snap.habits
-                .filter((h) => !h.showOnHome)
-                .map((h) => (
-                  <LinkText
-                    key={h.id}
-                    size={13}
-                    onPress={() =>
-                      router.push({
-                        pathname: "/habits/[id]",
-                        params: { id: h.id },
-                      })
-                    }
-                  >
-                    {h.name}
-                  </LinkText>
-                ))}
+          {tab === "countries" || both ? (
+            <View style={tab === "countries" ? undefined : { display: "none" }}>
+              {anyPlaces || snap.countries.length > 0 ? (
+                <WhereCard
+                  snap={snap}
+                  year={year}
+                  today={today}
+                  onPick={pick}
+                />
+              ) : null}
+              {countries.map((v) => (
+                <CountryRow key={v.country.code} view={v} year={year} />
+              ))}
+              {snap.countries.length === 0 ? (
+                <Empty title="No countries yet" action={addCountry}>
+                  Add a country to count your days there against a limit or a
+                  goal, like tax residency or Schengen.
+                </Empty>
+              ) : null}
             </View>
           ) : null}
         </>
-      ) : (
-        <>
-          {anyPlaces || snap.countries.length > 0 ? (
-            <WhereCard snap={snap} year={year} today={today} onPick={pick} />
-          ) : null}
-          {countries.map((v) => (
-            <CountryRow key={v.country.code} view={v} year={year} />
-          ))}
-          {snap.countries.length === 0 ? (
-            <Empty title="No countries yet" action={addCountry}>
-              Add a country to count your days there against a limit or a goal,
-              like tax residency or Schengen.
-            </Empty>
-          ) : null}
-        </>
-      )}
+      ) : null}
       <YearPicker
         open={picking}
         onClose={() => setPicking(false)}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 
 import { syncDescription } from "@dotyear/core";
 
@@ -8,6 +8,7 @@ import {
   Button,
   Field,
   FieldRow,
+  Press,
   SectionTitle,
   T,
   Toggle,
@@ -150,11 +151,11 @@ function SettingsForm() {
           </T>
         </View>
         {config.enabled && status.state === "error" ? (
-          <Pressable onPress={() => void sync.retry()} hitSlop={8}>
+          <Press onPress={() => void sync.retry()} hitSlop={8}>
             <T size={14} color={c.accent}>
               Retry
             </T>
-          </Pressable>
+          </Press>
         ) : null}
       </View>
       {dirty ? (

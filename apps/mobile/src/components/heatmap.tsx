@@ -44,69 +44,37 @@ export const Heatmap = memo(function Heatmap({
   const step = cell + gap;
   const h = 7 * cell + 6 * gap + 2 * pad;
 
-  const cells = useMemo(() => {
+  // One path per color rather than a node per day: a year is ~370 squares,
+  // and a handful of paths mounts and redraws far faster.
+  const shapes = useMemo(() => {
     if (!cell) return null;
-    return layout.days.map((date, i) => {
+    const fills = new Map<string, string[]>();
+    const add = (color: string, d: string) => {
+      const list = fills.get(color);
+      if (list) list.push(d);
+      else fills.set(color, [d]);
+    };
+    const r = Math.min(1.5, cell / 4);
+    let ring: { x: number; y: number } | null = null;
+    const box = (x: number, y: number, s: number) =>
+      `M${x + r} ${y}h${s - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}v${s - 2 * r}a${r} ${r} 0 0 1 ${-r} ${r}h${2 * r - s}a${r} ${r} 0 0 1 ${-r} ${-r}v${2 * r - s}a${r} ${r} 0 0 1 ${r} ${-r}z`;
+    const future: string[] = [];
+    for (const [i, date] of layout.days.entries()) {
       const k = i + layout.lead;
       const x = pad + Math.floor(k / 7) * step;
       const y = pad + (k % 7) * step;
-      const r = 1.5;
-      if (date > today)
-        return (
-          <Rect
-            key={date}
-            x={x + 0.5}
-            y={y + 0.5}
-            width={cell - 1}
-            height={cell - 1}
-            rx={r}
-            fill="none"
-            stroke={c.empty}
-            strokeWidth={1}
-          />
-        );
+      if (date > today) {
+        future.push(box(x + 0.5, y + 0.5, cell - 1));
+        continue;
+      }
+      if (date === today) ring = { x, y };
       const p = paint(date);
-      const ring =
-        date === today ? (
-          <Rect
-            key={`${date}-t`}
-            x={x - 1.2}
-            y={y - 1.2}
-            width={cell + 2.4}
-            height={cell + 2.4}
-            rx={2.5}
-            fill="none"
-            stroke={c.ink}
-            strokeWidth={1.4}
-          />
-        ) : null;
-      if (Array.isArray(p))
-        return [
-          <Path
-            key={`${date}-a`}
-            d={`M${x} ${y}h${cell}L${x} ${y + cell}z`}
-            fill={p[0]}
-          />,
-          <Path
-            key={`${date}-b`}
-            d={`M${x + cell} ${y}v${cell}h${-cell}z`}
-            fill={p[1]}
-          />,
-          ring,
-        ];
-      return [
-        <Rect
-          key={date}
-          x={x}
-          y={y}
-          width={cell}
-          height={cell}
-          rx={r}
-          fill={p ?? c.empty}
-        />,
-        ring,
-      ];
-    });
+      if (Array.isArray(p)) {
+        add(p[0], `M${x} ${y}h${cell}L${x} ${y + cell}z`);
+        add(p[1], `M${x + cell} ${y}v${cell}h${-cell}z`);
+      } else add(p ?? c.empty, box(x, y, cell));
+    }
+    return { fills: [...fills], future: future.join(""), ring };
   }, [layout, cell, step, today, paint]);
 
   const pick = (x: number, y: number) => {
@@ -139,7 +107,29 @@ export const Heatmap = memo(function Heatmap({
         accessibilityLabel="Year of days, tap one to log it"
       >
         <Svg width={w} height={h || 1}>
-          {cells}
+          {shapes?.fills.map(([color, d]) => (
+            <Path key={color} d={d.join("")} fill={color} />
+          ))}
+          {shapes?.future ? (
+            <Path
+              d={shapes.future}
+              fill="none"
+              stroke={c.empty}
+              strokeWidth={1}
+            />
+          ) : null}
+          {shapes?.ring ? (
+            <Rect
+              x={shapes.ring.x - 1.2}
+              y={shapes.ring.y - 1.2}
+              width={cell + 2.4}
+              height={cell + 2.4}
+              rx={2.5}
+              fill="none"
+              stroke={c.ink}
+              strokeWidth={1.4}
+            />
+          ) : null}
         </Svg>
       </Pressable>
     </View>

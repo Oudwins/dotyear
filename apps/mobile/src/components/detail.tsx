@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
 import type { ISODate } from "@dotyear/core";
 import { dateParts, MONTHS_SHORT } from "@dotyear/core";
@@ -9,7 +9,7 @@ import type { DayPicking } from "./picking";
 import { c } from "~/lib/theme";
 import { MonthGrid, YearCalendar } from "./calendars";
 import { ChevronLeft, ChevronRight } from "./icons";
-import { Seg, T } from "./ui";
+import { Press, Seg, T } from "./ui";
 
 export const chevronStyle = {
   width: 32,
@@ -33,20 +33,20 @@ export function Chevrons({
 }) {
   return (
     <>
-      <Pressable
+      <Press
         accessibilityLabel={`Previous ${label}`}
         onPress={onPrev}
         style={chevronStyle}
       >
         <ChevronLeft size={15} color={c.ink} />
-      </Pressable>
-      <Pressable
+      </Press>
+      <Press
         accessibilityLabel={`Next ${label}`}
         onPress={onNext}
         style={chevronStyle}
       >
         <ChevronRight size={15} color={c.ink} />
-      </Pressable>
+      </Press>
     </>
   );
 }

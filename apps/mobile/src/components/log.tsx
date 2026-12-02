@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
+import Animated, {
+  Easing,
+  SlideInDown,
+  SlideOutDown,
+} from "react-native-reanimated";
 import { useRouter } from "expo-router";
 
 import type { ISODate, LogChanges, Tri } from "@dotyear/core";
@@ -29,6 +34,7 @@ import {
   Dot,
   Flag,
   LinkText,
+  Press,
   SectionTitle,
   Seg,
   T,
@@ -53,7 +59,7 @@ function Row({
   last: boolean;
 }) {
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="checkbox"
       accessibilityState={{
@@ -81,7 +87,7 @@ function Row({
           {count}
         </T>
       ) : null}
-    </Pressable>
+    </Press>
   );
 }
 
@@ -300,7 +306,11 @@ export function LogSheet({
   if (!selection.length) return null;
   const title = selectionTitle(selection);
   return (
-    <View
+    // Slides up when days are picked and back down when closed, on the UI
+    // thread (and not at all with Reduce motion on).
+    <Animated.View
+      entering={SlideInDown.duration(240).easing(Easing.out(Easing.cubic))}
+      exiting={SlideOutDown.duration(180).easing(Easing.in(Easing.cubic))}
       style={{
         position: "absolute",
         left: 0,
@@ -323,7 +333,7 @@ export function LogSheet({
       <SheetHead title={title.title} sub={title.sub} onClose={onClose} />
       {/* Not keyed by the picked days: ticks stay while the pick changes. */}
       <LogChecklist selection={selection} today={today} onSaved={onClose} />
-    </View>
+    </Animated.View>
   );
 }
 

@@ -1,8 +1,7 @@
 import type { ViewStyle } from "react-native";
-import { memo, useState } from "react";
-import { View } from "react-native";
+import { memo, useEffect, useState } from "react";
+import { InteractionManager, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
-import Svg, { Path } from "react-native-svg";
 
 import type { DayLook, ISODate } from "@dotyear/core";
 import {
@@ -28,44 +27,67 @@ export type YearMode =
   | { kind: "hits"; color: string; has: (date: ISODate) => boolean }
   | { kind: "country"; tint: string; has: (date: ISODate) => boolean };
 
-/** Two tints split diagonally, as a background behind a day. */
+/**
+ * Two tints split diagonally, as a background behind a day. Drawn with two
+ * borders of an empty view: no SVG and no layout pass.
+ */
 function Split({
   a,
   b,
+  w,
+  h,
   radius = 3,
 }: {
   a: string;
   b: string;
+  w: number;
+  h: number;
   radius?: number;
 }) {
-  const [size, setSize] = useState({ w: 0, h: 0 });
   return (
     <View
+      pointerEvents="none"
       style={{
         position: "absolute",
         top: 0,
         left: 0,
-        right: 0,
-        bottom: 0,
+        width: w,
+        height: h,
         borderRadius: radius,
         overflow: "hidden",
       }}
-      onLayout={(e) =>
-        setSize({
-          w: e.nativeEvent.layout.width,
-          h: e.nativeEvent.layout.height,
-        })
-      }
     >
-      {size.w > 0 && (
-        <Svg width={size.w} height={size.h}>
-          <Path d={`M0 0H${size.w}L0 ${size.h}Z`} fill={a} />
-          <Path d={`M${size.w} 0V${size.h}H0Z`} fill={b} />
-        </Svg>
-      )}
+      <View
+        style={{
+          width: 0,
+          height: 0,
+          borderTopWidth: h,
+          borderRightWidth: w,
+          borderTopColor: a,
+          borderRightColor: b,
+        }}
+      />
     </View>
   );
 }
+
+const circle = {
+  width: 22,
+  height: 22,
+  borderRadius: 11,
+  alignItems: "center",
+  justifyContent: "center",
+} as const;
+const hitCircle = (mode: YearMode) => ({
+  ...circle,
+  backgroundColor: mode.kind === "hits" ? mode.color : undefined,
+});
+const todayRing = (tall: boolean) => ({
+  ...circle,
+  borderWidth: 1.5,
+  borderColor: c.ink,
+  marginTop: tall ? -2 : 0,
+});
 
 const ROW_GAP = 1;
 const TITLE_H = 20;
@@ -81,11 +103,13 @@ const MonthBlock = memo(
     today,
     mode,
     picked,
+    cellW,
   }: {
     year: number;
     month: number;
     today: ISODate;
     mode: YearMode;
+    cellW: number;
     /** Picked days in this month, so a month only redraws when its pick changes. */
     pickedKey: string;
     picked: Set<ISODate> | undefined;
@@ -183,6 +207,16 @@ const MonthBlock = memo(
               style.borderColor = c.accent;
             }
             const isToday = date === today;
+            // Only days that need a circle get a wrapper view.
+            const label = (
+              <T
+                f={hit || bold || isToday ? "bodyBold" : "body"}
+                size={11}
+                color={hit ? "#fff" : future ? "#C3CBCF" : c.ink}
+              >
+                {day}
+              </T>
+            );
             return (
               <View
                 key={date}
@@ -194,41 +228,16 @@ const MonthBlock = memo(
                   },
                 ]}
               >
-                {bg?.b ? <Split a={bg.a} b={bg.b} /> : null}
-                <View
-                  style={
-                    hit
-                      ? {
-                          width: 22,
-                          height: 22,
-                          borderRadius: 11,
-                          backgroundColor:
-                            mode.kind === "hits" ? mode.color : undefined,
-                          alignItems: "center",
-                          justifyContent: "center",
-                        }
-                      : isToday
-                        ? {
-                            width: 22,
-                            height: 22,
-                            borderRadius: 11,
-                            borderWidth: 1.5,
-                            borderColor: c.ink,
-                            alignItems: "center",
-                            justifyContent: "center",
-                            marginTop: tall ? -2 : 0,
-                          }
-                        : undefined
-                  }
-                >
-                  <T
-                    f={hit || bold ? "bodyBold" : isToday ? "bodyBold" : "body"}
-                    size={11}
-                    color={hit ? "#fff" : future ? "#C3CBCF" : c.ink}
-                  >
-                    {day}
-                  </T>
-                </View>
+                {bg?.b && cellW > 0 ? (
+                  <Split a={bg.a} b={bg.b} w={cellW} h={cellH} />
+                ) : null}
+                {hit || isToday ? (
+                  <View style={hit ? hitCircle(mode) : todayRing(tall)}>
+                    {label}
+                  </View>
+                ) : (
+                  label
+                )}
                 {dots.length > 0 && (
                   <View
                     style={{
@@ -259,6 +268,7 @@ const MonthBlock = memo(
     a.month === b.month &&
     a.today === b.today &&
     a.mode === b.mode &&
+    a.cellW === b.cellW &&
     a.pickedKey === b.pickedKey,
 );
 
@@ -321,6 +331,19 @@ export function YearCalendar({
     Math.ceil(
       (weekday(isoDate(year, month, 1)) + daysInMonth(year, month)) / 7,
     );
+  // Months near the one in view render first; the rest fill in once the
+  // screen has settled, in spacers of the exact same height (no shift).
+  const { year: thisYear, month: thisMonth } = dateParts(today);
+  const focusPair = Math.floor(((year === thisYear ? thisMonth : 1) - 1) / 2);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const task = InteractionManager.runAfterInteractions(() => setFull(true));
+    return () => task.cancel();
+  }, []);
+  const pairHeight = (pair: number) => {
+    const rows = Math.max(weeks(pair * 2 + 1), weeks(pair * 2 + 2));
+    return TITLE_H + TITLE_GAP + WEEK_H + rows * cellH + (rows - 1) * ROW_GAP;
+  };
 
   // Every size is fixed, so a point maps to a day without measuring.
   const hit = (x: number, y: number): ISODate | null => {
@@ -353,32 +376,37 @@ export function YearCalendar({
       style={{ gap: PAIR_GAP }}
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
-      {[0, 1, 2, 3, 4, 5].map((pair) => (
-        <View key={pair} style={{ flexDirection: "row", gap: COL_GAP }}>
-          {[1, 2].map((k) => {
-            const month = pair * 2 + k;
-            const prefix = isoDate(year, month, 1).slice(0, 8);
-            return (
-              <View key={month} style={{ flex: 1 }}>
-                <MonthBlock
-                  year={year}
-                  month={month}
-                  today={today}
-                  mode={mode}
-                  pickedKey={
-                    picking
-                      ? picking.selection
-                          .filter((d) => d.startsWith(prefix))
-                          .join()
-                      : ""
-                  }
-                  picked={picking?.picked}
-                />
-              </View>
-            );
-          })}
-        </View>
-      ))}
+      {[0, 1, 2, 3, 4, 5].map((pair) =>
+        !full && Math.abs(pair - focusPair) > 1 ? (
+          <View key={pair} style={{ height: pairHeight(pair) }} />
+        ) : (
+          <View key={pair} style={{ flexDirection: "row", gap: COL_GAP }}>
+            {[1, 2].map((k) => {
+              const month = pair * 2 + k;
+              const prefix = isoDate(year, month, 1).slice(0, 8);
+              return (
+                <View key={month} style={{ flex: 1 }}>
+                  <MonthBlock
+                    year={year}
+                    month={month}
+                    today={today}
+                    mode={mode}
+                    pickedKey={
+                      picking
+                        ? picking.selection
+                            .filter((d) => d.startsWith(prefix))
+                            .join()
+                        : ""
+                    }
+                    picked={picking?.picked}
+                    cellW={width ? (width - COL_GAP) / 2 / 7 : 0}
+                  />
+                </View>
+              );
+            })}
+          </View>
+        ),
+      )}
     </View>
   );
   return picking ? (
@@ -468,7 +496,7 @@ export function MonthGrid({
         return (
           <View key={date} style={style}>
             {!picked && !future && a && b && inMonth && !single ? (
-              <Split a={a.tint} b={b.tint} radius={12} />
+              <Split a={a.tint} b={b.tint} w={w / 7} h={CELL_H} radius={12} />
             ) : null}
             <View
               style={{

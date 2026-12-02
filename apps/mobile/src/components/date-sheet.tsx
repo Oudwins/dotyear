@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import type { ISODate } from "@dotyear/core";
 import { dateParts, monthCells, MONTHS, WEEKDAY_LETTERS } from "@dotyear/core";
@@ -7,7 +7,7 @@ import { dateParts, monthCells, MONTHS, WEEKDAY_LETTERS } from "@dotyear/core";
 import { c } from "~/lib/theme";
 import { ChevronLeft, ChevronRight } from "./icons";
 import { Sheet, SheetHead } from "./sheet";
-import { Button, T } from "./ui";
+import { Button, Press, T } from "./ui";
 
 /** Pick any date, for forecasts and the dates a rule is in force. */
 export function DateSheet({
@@ -51,20 +51,20 @@ export function DateSheet({
           {MONTHS[ym.month - 1]} {ym.year}
         </T>
         <View style={{ flexDirection: "row", gap: 6 }}>
-          <Pressable
+          <Press
             accessibilityLabel="Previous month"
             onPress={() => shift(-1)}
             style={chev}
           >
             <ChevronLeft size={15} color={c.ink} />
-          </Pressable>
-          <Pressable
+          </Press>
+          <Press
             accessibilityLabel="Next month"
             onPress={() => shift(1)}
             style={chev}
           >
             <ChevronRight size={15} color={c.ink} />
-          </Pressable>
+          </Press>
         </View>
       </View>
       <View
@@ -88,7 +88,7 @@ export function DateSheet({
             const disabled = (min !== undefined && date < min) || !inMonth;
             const on = date === value;
             return (
-              <Pressable
+              <Press
                 key={date}
                 disabled={disabled}
                 onPress={() => {
@@ -119,7 +119,7 @@ export function DateSheet({
                     {inMonth ? dateParts(date).day : ""}
                   </T>
                 </View>
-              </Pressable>
+              </Press>
             );
           })}
         </View>

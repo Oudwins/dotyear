@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import { useCallback, useState } from "react";
-import { Pressable, View } from "react-native";
+import { memo, useCallback, useMemo, useState } from "react";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 
 import type { CountryView, HabitView, ISODate, Snapshot } from "@dotyear/core";
@@ -19,6 +19,7 @@ import {
   whereNowLine,
   windowTitle,
   yearBounds,
+  yearKey,
 } from "@dotyear/core";
 
 import type { CellPaint } from "./heatmap";
@@ -26,7 +27,7 @@ import { c } from "~/lib/theme";
 import { DateSheet } from "./date-sheet";
 import { Heatmap, splitPaint } from "./heatmap";
 import { WarnIcon } from "./icons";
-import { Bar, Chip, Dot, Flag, SectionTitle, T } from "./ui";
+import { Bar, Chip, Dot, Flag, Press, SectionTitle, T } from "./ui";
 
 const attention = new Set(["over", "warn", "behind"]);
 
@@ -94,7 +95,7 @@ export function useHabitPaint(view: HabitView, today: ISODate) {
 }
 
 /** Home: a habit's year as a card. Tap the top for details, a square to log that day. */
-export function HabitCard({
+export const HabitCard = memo(function HabitCard({
   view,
   year,
   today,
@@ -121,7 +122,7 @@ export function HabitCard({
         marginBottom: 9,
       }}
     >
-      <Pressable
+      <Press
         disabled={!link}
         onPress={() =>
           router.push({
@@ -160,7 +161,7 @@ export function HabitCard({
           unit={view.stats.unit}
           color={deepen(view.habit.color)}
         />
-      </Pressable>
+      </Press>
       <Heatmap
         from={from}
         to={to}
@@ -171,10 +172,10 @@ export function HabitCard({
       <HabitKey view={view} />
     </View>
   );
-}
+});
 
 /** "Where you were": every day of the year colored by place. */
-export function WhereCard({
+export const WhereCard = memo(function WhereCard({
   snap,
   year,
   today,
@@ -186,7 +187,6 @@ export function WhereCard({
   onPick?: (d: ISODate) => void;
 }) {
   const { from, to } = yearBounds(year);
-  const now = whereNowLine(snap.days, today);
   const paint = useCallback(
     (date: ISODate) =>
       splitPaint(
@@ -196,11 +196,8 @@ export function WhereCard({
       ),
     [snap],
   );
-  const inYear = snap.countries.filter((x) =>
-    [...snap.days.values()].some(
-      (d) => d.date.startsWith(String(year)) && d.places.includes(x.code),
-    ),
-  );
+  const inYear = useMemo(() => yearKey(snap, year).countries, [snap, year]);
+  const now = useMemo(() => whereNowLine(snap.days, today), [snap, today]);
   return (
     <View
       style={{
@@ -280,10 +277,10 @@ export function WhereCard({
       </View>
     </View>
   );
-}
+});
 
 /** Home: a country with the rule that most needs attention. */
-export function CountryRow({
+export const CountryRow = memo(function CountryRow({
   view,
   year,
 }: {
@@ -294,7 +291,7 @@ export function CountryRow({
   const s = view.primary;
   const warn = s ? attention.has(s.state) : false;
   return (
-    <Pressable
+    <Press
       onPress={() =>
         router.push({
           pathname: "/countries/[code]",
@@ -372,9 +369,9 @@ export function CountryRow({
           {view.wording?.summary ?? "Add one to count against"}
         </T>
       </View>
-    </Pressable>
+    </Press>
   );
-}
+});
 
 function Card({ children, warn }: { children: ReactNode; warn?: boolean }) {
   return (
@@ -479,11 +476,11 @@ export function RuleCard({
             {wording.left}
           </T>
           {f ? (
-            <Pressable onPress={() => setPicking(true)} hitSlop={6}>
+            <Press onPress={() => setPicking(true)} hitSlop={6}>
               <T size={12.5} color={c.accent} style={{ textAlign: "right" }}>
                 {ruleAside(s, f)}
               </T>
-            </Pressable>
+            </Press>
           ) : (
             <T
               size={12.5}

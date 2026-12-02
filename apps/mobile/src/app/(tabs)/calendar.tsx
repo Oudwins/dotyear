@@ -1,12 +1,11 @@
 import type { ScrollView } from "react-native-gesture-handler";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 
-import type { ISODate } from "@dotyear/core";
 import {
   countryShortName,
   dateParts,
-  dayLook,
+  dayLooks,
   MONTHS_SHORT,
   tint,
   yearKey,
@@ -42,6 +41,9 @@ export default function CalendarPage() {
   const scrollRef = useRef<ScrollView>(null);
   const calendarTop = useRef(0);
   const openedAt = useRef<string | null>(null);
+  // The year opens on the current month. Until that first scroll lands the
+  // page stays invisible, so it never shows January and then jumps.
+  const [placed, setPlaced] = useState(false);
   const first = picking.selection[0];
   const open = first !== undefined;
 
@@ -62,11 +64,8 @@ export default function CalendarPage() {
     });
   }, [open, first, picking.dragging, view, year, month]);
 
-  const look = useCallback(
-    (date: ISODate) =>
-      dayLook(snap.days.get(date), snap.countriesByCode, snap.habitsById),
-    [snap],
-  );
+  // Day colors are worked out once per data change and shared.
+  const look = useMemo(() => dayLooks(snap), [snap]);
   const mode = useMemo(() => ({ kind: "all" as const, look }), [look]);
   const shift = (delta: number) => {
     const m = month - 1 + delta;
@@ -87,11 +86,10 @@ export default function CalendarPage() {
           onClose={picking.clear}
         />
       }
-      contentStyle={
-        picking.selection.length
-          ? { paddingBottom: height * LOG_SHEET_SHARE }
-          : undefined
-      }
+      contentStyle={{
+        opacity: placed || view !== "year" || year !== now.year ? 1 : 0,
+        paddingBottom: picking.selection.length ? height * LOG_SHEET_SHARE : 18,
+      }}
     >
       <View
         style={{
@@ -219,6 +217,7 @@ export default function CalendarPage() {
             y: calendarTop.current + yearMonthOffset(year, now.month, "all"),
             animated: false,
           });
+          requestAnimationFrame(() => setPlaced(true));
         }}
       >
         {view === "year" ? (

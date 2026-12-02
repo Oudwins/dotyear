@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, TextInput, View } from "react-native";
+import { Alert, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 
 import type { Habit } from "@dotyear/core";
@@ -21,6 +21,7 @@ import {
   Button,
   Field,
   FieldRow,
+  Press,
   SectionTitle,
   Swatches,
   T,
@@ -137,7 +138,7 @@ function HabitForm({ existing }: { existing?: Habit }) {
         const copy = habitKindCopy(kind);
         const on = draft.kind === kind;
         return (
-          <Pressable
+          <Press
             key={kind}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
@@ -170,7 +171,7 @@ function HabitForm({ existing }: { existing?: Habit }) {
                 {copy.help}
               </T>
             </View>
-          </Pressable>
+          </Press>
         );
       })}
       <SectionTitle>Color</SectionTitle>

@@ -1,23 +1,23 @@
 import { useCallback, useMemo } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import type { ISODate } from "@dotyear/core";
 import {
   applyLog,
   dateParts,
-  dayLook,
+  dayLooks,
   deepen,
   habitFigures,
   habitLabels,
-  habitView,
+  snapshotViews,
 } from "@dotyear/core";
 
 import { DetailCalendar } from "~/components/detail";
 import { LogSheet } from "~/components/log";
 import { useDayPicking } from "~/components/picking";
 import { NavRow, Screen } from "~/components/screen";
-import { Dot, Empty, LinkText, T } from "~/components/ui";
+import { Dot, Empty, LinkText, Press, T } from "~/components/ui";
 import { useSnapshot, useToday } from "~/lib/hooks";
 import { store } from "~/lib/store";
 import { c } from "~/lib/theme";
@@ -29,14 +29,12 @@ export default function HabitPage() {
   const router = useRouter();
   const habit = snap.habitsById.get(id);
   const view = useMemo(
-    () => (habit ? habitView(habit, snap.days.values(), today) : null),
-    [habit, snap.days, today],
+    () =>
+      habit ? (snapshotViews(snap, today).habits.get(habit.id) ?? null) : null,
+    [habit, snap, today],
   );
-  const look = useCallback(
-    (date: ISODate) =>
-      dayLook(snap.days.get(date), snap.countriesByCode, snap.habitsById),
-    [snap],
-  );
+  // Day colors are worked out once per data change and shared.
+  const look = useMemo(() => dayLooks(snap), [snap]);
   const has = useCallback((d: ISODate) => view?.logged.has(d) ?? false, [view]);
   const mode = useMemo(
     () => ({ kind: "hits" as const, color: habit?.color ?? c.accent, has }),
@@ -136,7 +134,7 @@ export default function HabitPage() {
             </T>
           </View>
         </View>
-        <Pressable
+        <Press
           onPress={toggleToday}
           accessibilityRole="button"
           accessibilityState={{ selected: stats.doneToday }}
@@ -153,7 +151,7 @@ export default function HabitPage() {
           <T f="bodyBold" color={stats.doneToday ? c.ink : "#fff"}>
             {stats.doneToday ? `${labels.marked} ✓` : labels.mark}
           </T>
-        </Pressable>
+        </Press>
       </View>
       <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
         {habitFigures(habit, stats, dateParts(today).year).map((f) => (

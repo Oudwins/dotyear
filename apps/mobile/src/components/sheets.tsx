@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { ScrollView } from "react-native-gesture-handler";
 import { useRouter } from "expo-router";
 
@@ -9,7 +9,7 @@ import { useSnapshot } from "~/lib/hooks";
 import { c } from "~/lib/theme";
 import { CheckIcon, ChevronDown, GlobeIcon } from "./icons";
 import { Sheet, SheetHead } from "./sheet";
-import { Chevron, T } from "./ui";
+import { Chevron, Press, T } from "./ui";
 
 /** The year as a button that opens the year picker. */
 export function YearButton({
@@ -24,7 +24,7 @@ export function YearButton({
   size?: number;
 }) {
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={`${year}, pick a year`}
@@ -41,7 +41,7 @@ export function YearButton({
       >
         <ChevronDown size={20} color={c.muted} />
       </View>
-    </Pressable>
+    </Press>
   );
 }
 
@@ -79,7 +79,7 @@ export function YearPicker({
           {strips.map((s) => {
             const on = s.year === year;
             return (
-              <Pressable
+              <Press
                 key={s.year}
                 onPress={() => {
                   onPick(s.year);
@@ -118,7 +118,7 @@ export function YearPicker({
                     />
                   ))}
                 </View>
-              </Pressable>
+              </Press>
             );
           })}
         </View>
@@ -147,7 +147,7 @@ export function AddSheet({
     icon: React.ReactNode,
     onPress: () => void,
   ) => (
-    <Pressable
+    <Press
       onPress={onPress}
       style={{
         marginTop: 10,
@@ -180,7 +180,7 @@ export function AddSheet({
         </T>
       </View>
       <Chevron />
-    </Pressable>
+    </Press>
   );
   return (
     <Sheet open={open} onClose={onClose}>

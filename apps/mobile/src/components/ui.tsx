@@ -1,5 +1,11 @@
 import type { ReactNode } from "react";
-import type { StyleProp, TextProps, TextStyle, ViewStyle } from "react-native";
+import type {
+  PressableProps,
+  StyleProp,
+  TextProps,
+  TextStyle,
+  ViewStyle,
+} from "react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Defs, Line, Pattern, Rect } from "react-native-svg";
@@ -117,7 +123,7 @@ export function Toggle({
   label: string;
 }) {
   return (
-    <Pressable
+    <Press
       accessibilityRole="switch"
       accessibilityState={{ checked: on }}
       accessibilityLabel={label}
@@ -141,7 +147,7 @@ export function Toggle({
           elevation: 2,
         }}
       />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -174,7 +180,7 @@ export function Seg<V extends string>({
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable
+          <Press
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
@@ -196,7 +202,7 @@ export function Seg<V extends string>({
             >
               {o.label}
             </T>
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -229,7 +235,7 @@ export function Stepper({
         overflow: "hidden",
       }}
     >
-      <Pressable
+      <Press
         accessibilityLabel={`Fewer ${label}`}
         onPress={() => {
           setText(null);
@@ -240,7 +246,7 @@ export function Stepper({
         <T size={18} color={c.accent}>
           −
         </T>
-      </Pressable>
+      </Press>
       <TextInput
         accessibilityLabel={label}
         keyboardType="number-pad"
@@ -270,7 +276,7 @@ export function Stepper({
           borderColor: c.line,
         }}
       />
-      <Pressable
+      <Press
         accessibilityLabel={`More ${label}`}
         onPress={() => {
           setText(null);
@@ -281,7 +287,7 @@ export function Stepper({
         <T size={18} color={c.accent}>
           +
         </T>
-      </Pressable>
+      </Press>
     </View>
   );
 }
@@ -307,7 +313,7 @@ export function Swatches({
       {SWATCHES.map((sw) => {
         const on = sw.toLowerCase() === value.toLowerCase();
         return (
-          <Pressable
+          <Press
             key={sw}
             accessibilityRole="radio"
             accessibilityState={{ checked: on }}
@@ -331,7 +337,7 @@ export function Swatches({
                 backgroundColor: sw,
               }}
             />
-          </Pressable>
+          </Press>
         );
       })}
     </View>
@@ -448,11 +454,26 @@ export function LinkText({
   bold?: boolean;
 }) {
   return (
-    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button">
+    <Press onPress={onPress} hitSlop={8} accessibilityRole="button">
       <T size={size} f={bold ? "bodyBold" : "body"} color={c.accent}>
         {children}
       </T>
-    </Pressable>
+    </Press>
+  );
+}
+
+const pressedStyle = { opacity: 0.6 };
+
+/** A Pressable that dims a little while pressed, so every tap shows at once. */
+export function Press({ style, ...props }: PressableProps) {
+  return (
+    <Pressable
+      {...props}
+      style={(state) => [
+        typeof style === "function" ? style(state) : style,
+        state.pressed && !props.disabled ? pressedStyle : null,
+      ]}
+    />
   );
 }
 
@@ -503,7 +524,7 @@ export function Button({
 
 export function CloseButton({ onPress }: { onPress: () => void }) {
   return (
-    <Pressable
+    <Press
       accessibilityLabel="Close"
       onPress={onPress}
       hitSlop={8}
@@ -517,7 +538,7 @@ export function CloseButton({ onPress }: { onPress: () => void }) {
       }}
     >
       <CloseIcon size={14} color={c.muted} />
-    </Pressable>
+    </Press>
   );
 }
 
@@ -660,7 +681,7 @@ export function SmallButton({
   onPress: () => void;
 }) {
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       accessibilityRole="button"
       style={{
@@ -673,7 +694,7 @@ export function SmallButton({
       <T f="bodyBold" color="#fff">
         {children}
       </T>
-    </Pressable>
+    </Press>
   );
 }
 

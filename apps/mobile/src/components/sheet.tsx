@@ -1,19 +1,26 @@
 import type { ReactNode } from "react";
 import type { StyleProp, ViewStyle } from "react-native";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Modal,
   Pressable,
   ScrollView,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { c } from "~/lib/theme";
-import { Chevron, CloseButton, FieldRow, T } from "./ui";
+import { Chevron, CloseButton, FieldRow, Press, T } from "./ui";
 
-/** A bottom sheet over a dimmed screen, within thumb reach. */
+/**
+ * A bottom sheet over a dimmed screen, within thumb reach. The backdrop fades
+ * while the sheet slides, both ways, on the native thread.
+ */
 export function Sheet({
   open,
   onClose,
@@ -26,11 +33,31 @@ export function Sheet({
   style?: StyleProp<ViewStyle>;
 }) {
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const [progress] = useState(() => new Animated.Value(0));
+  // Stays mounted while the closing animation plays.
+  const [shown, setShown] = useState(open);
+  if (open && !shown) setShown(true);
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: open ? 1 : 0,
+      duration: reduceMotion ? 0 : open ? 240 : 180,
+      easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (finished && !open) setShown(false);
+    });
+  }, [open, progress, reduceMotion]);
+  const slide = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [height * 0.6, 0],
+  });
   return (
     <Modal
-      visible={open}
+      visible={shown}
       transparent
-      animationType="slide"
+      animationType="none"
       onRequestClose={onClose}
       statusBarTranslucent
       navigationBarTranslucent
@@ -39,19 +66,23 @@ export function Sheet({
         behavior="padding"
         style={{ flex: 1, justifyContent: "flex-end" }}
       >
-        <Pressable
-          accessibilityLabel="Close"
-          onPress={onClose}
+        <Animated.View
           style={{
             position: "absolute",
             top: 0,
             bottom: 0,
             left: 0,
             right: 0,
-            backgroundColor: c.dim,
+            opacity: progress,
           }}
-        />
-        <View
+        >
+          <Pressable
+            accessibilityLabel="Close"
+            onPress={onClose}
+            style={{ flex: 1, backgroundColor: c.dim }}
+          />
+        </Animated.View>
+        <Animated.View
           style={[
             {
               backgroundColor: c.app,
@@ -61,13 +92,14 @@ export function Sheet({
               paddingTop: 8,
               paddingBottom: Math.max(26, insets.bottom + 12),
               maxHeight: "90%",
+              transform: [{ translateY: slide }],
             },
             style,
           ]}
         >
           <Grab />
           {children}
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -140,7 +172,7 @@ export function OptionRow<V extends string | number | null>({
   const current = options.find((o) => o.value === value);
   return (
     <FieldRow label={label} last={last}>
-      <Pressable
+      <Press
         onPress={() => setOpen(true)}
         style={{
           flexDirection: "row",
@@ -154,7 +186,7 @@ export function OptionRow<V extends string | number | null>({
           {current?.label ?? ""}
         </T>
         <Chevron />
-      </Pressable>
+      </Press>
       <Sheet open={open} onClose={() => setOpen(false)}>
         <SheetHead title={label} onClose={() => setOpen(false)} />
         {/* Long lists (31 days, months) scroll within the sheet. */}
@@ -168,7 +200,7 @@ export function OptionRow<V extends string | number | null>({
           }}
         >
           {options.map((o, i) => (
-            <Pressable
+            <Press
               key={String(o.value)}
               onPress={() => {
                 onChange(o.value);
@@ -191,7 +223,7 @@ export function OptionRow<V extends string | number | null>({
                 {o.label}
               </T>
               {o.value === value && <T color={c.accent}>✓</T>}
-            </Pressable>
+            </Press>
           ))}
         </ScrollView>
       </Sheet>
