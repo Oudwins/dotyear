@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>v13 Thumb reach and rules – Day tracker mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Onest:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --board:#E4EAE9; --app:#F5F7F7; --surface:#FFFFFF; --ink:#18232C; --muted:#667480; --faint:#9AA6AE; --line:#DCE3E4;
+  --accent:#0E6A70; --accent-soft:#DCEEEE;
+  --gym:#E0443E; --mom:#2F6FEB; --hair:#E39A0B; --sober:#1E9466;
+  --ES:#D4A000; --ES-t:#FBF0C9; --PT:#2D8A57; --PT-t:#DDEFE3; --UK:#3557C9; --UK-t:#E1E7FA; --TH:#7B4BC2; --TH-t:#ECE3F8; --MX:#C9466A; --MX-t:#F8E1E7;
+  --warn:#D42E3C; --warn-t:#FCE6E7;
+  --display:"Bricolage Grotesque", system-ui, sans-serif; --body:"Onest", system-ui, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--board);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---------- board ---------- */
+.board{max-width:1680px;margin:0 auto;padding:28px 40px 80px}
+.topnav{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted)}
+.topnav a{text-decoration:none;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.6)}
+.topnav a:hover{background:#fff;color:var(--ink)}
+.topnav .pn{display:flex;gap:8px}
+.topnav .disabled{opacity:.4;pointer-events:none}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:48px;margin:36px 0 44px;align-items:end}
+.intro h1{font-family:var(--display);font-weight:700;font-size:56px;line-height:1;letter-spacing:-.025em;font-variation-settings:"opsz" 96}
+.intro h1 small{display:block;font-size:17px;font-weight:500;letter-spacing:0;color:var(--muted);margin-bottom:12px;font-family:var(--body)}
+.intro p.lede{margin-top:14px;color:var(--muted);max-width:48ch}
+.ideas{background:var(--surface);border-radius:18px;padding:20px 24px 20px 22px}
+.ideas h2{font-family:var(--display);font-size:17px;font-weight:650;margin-bottom:8px}
+.ideas ul{list-style:none;display:grid;gap:7px}
+.ideas li{padding-left:20px;position:relative;font-size:14.5px;max-width:70ch}
+.ideas li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.frames{display:flex;flex-wrap:wrap;gap:44px 32px;justify-content:flex-start}
+figure{display:flex;flex-direction:column;gap:14px}
+figcaption{font-size:14px;color:var(--muted);max-width:390px}
+figcaption b{color:var(--ink);font-weight:700;margin-right:4px}
+
+/* ---------- phone ---------- */
+.phone{width:390px;height:844px;border-radius:46px;background:var(--app);position:relative;overflow:hidden;
+  box-shadow:0 0 0 9px #fff,0 0 0 10px #CDD6D7,0 30px 60px -30px rgba(24,51,60,.35);display:flex;flex-direction:column}
+.status{height:50px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0 34px;font-weight:700;font-size:15px}
+.status .ic{display:flex;gap:6px;align-items:center}
+.status .bat{width:24px;height:12px;border:1.5px solid var(--ink);border-radius:4px;position:relative;padding:1.5px}
+.status .bat::after{content:"";display:block;height:100%;width:75%;background:var(--ink);border-radius:1.5px}
+.status .sig{display:flex;gap:1.5px;align-items:flex-end;height:11px}
+.status .sig i{width:3px;background:var(--ink);border-radius:1px}
+.scroll{flex:1;overflow:hidden;padding:0 16px}
+.tabbar{flex:none;height:84px;background:rgba(255,255,255,.94);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 18px 0}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--faint);width:84px}
+.tab svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--accent);font-weight:700}
+
+.navrow{display:flex;justify-content:space-between;align-items:center;height:44px}
+.navrow .back{color:var(--accent);display:flex;align-items:center;gap:2px;font-size:16px}
+.navrow .back svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.2}
+.navrow .act{color:var(--accent);font-size:16px}
+.ttl{font-family:var(--display);font-weight:700;font-size:32px;letter-spacing:-.02em;line-height:1.1;font-variation-settings:"opsz" 60}
+.sub{color:var(--muted);font-size:14px}
+.sec{font-family:var(--display);font-weight:650;font-size:18px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline}
+.sec a{font-family:var(--body);font-weight:400;font-size:14px;color:var(--accent);text-decoration:none}
+
+/* month header */
+.mhead{display:flex;align-items:baseline;justify-content:space-between;margin:6px 0 12px}
+.mhead .m{white-space:nowrap;font-family:var(--display);font-weight:700;font-size:30px;letter-spacing:-.025em;font-variation-settings:"opsz" 72}
+.mhead .m span{color:var(--faint);font-weight:500}
+.mhead .ctl{display:flex;gap:6px;align-items:center}
+.pill{border-radius:999px;padding:5px 12px;background:var(--surface);font-size:13.5px;border:1px solid var(--line)}
+.chev{width:32px;height:32px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center}
+.chev svg{width:15px;height:15px;stroke:var(--ink);fill:none;stroke-width:2.2}
+
+/* calendar */
+.cal{background:var(--surface);border-radius:20px;padding:10px 8px 8px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);font-size:12px;color:var(--faint);text-align:center;padding-bottom:6px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}
+.c{height:50px;position:relative;display:flex;flex-direction:column;align-items:center;padding-top:5px;border-radius:12px}
+.c .n{font-size:15px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;font-variant-numeric:tabular-nums}
+.c.out .n{color:#C2CACE}
+.c.today .n{background:var(--accent);color:#fff;font-weight:700}
+.c.sel{background:var(--accent-soft)}
+.dots{display:flex;gap:3px;height:6px;margin-top:3px}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--c)}
+.dots i.ring{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
+.band{position:absolute;left:0;right:0;bottom:2px;height:4px}
+.c.travel{background:linear-gradient(135deg,var(--PT-t) 0 50%,var(--ES-t) 50% 100%)}
+.c.travel .fl2{position:absolute;bottom:1px;left:0;right:0;display:flex;justify-content:center;gap:3px}
+.c.travel .fl2 .flag{width:13px;height:9px;border-radius:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--muted);padding:10px 6px 2px}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.legend i.ring{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
+/* single-tracker mode */
+.c.hit .n{background:var(--c);color:#fff;font-weight:700}
+.c.hitc .n{font-weight:700}
+.c.cday{background:var(--ct)}
+.c.cday.l{border-radius:12px 0 0 12px}.c.cday.r{border-radius:0 12px 12px 0}.c.cday.m{border-radius:0}.c.cday.l.r{border-radius:12px}
+.c.half{background:linear-gradient(90deg,transparent 0 50%,var(--ct) 50%);border-radius:0}
+
+/* flags */
+.flag{width:20px;height:14px;border-radius:3px;display:inline-block;flex:none;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.18)}
+.f-ES{background:linear-gradient(#C60B1E 0 25%,#FFC400 25% 75%,#C60B1E 75%)}
+.f-PT{background:linear-gradient(90deg,#046A38 0 40%,#DA291C 40%)}
+.f-TH{background:linear-gradient(#A51931 0 17%,#F4F5F8 17% 33%,#2D2A4A 33% 67%,#F4F5F8 67% 83%,#A51931 83%)}
+.f-MX{background:linear-gradient(90deg,#006847 0 33.3%,#fff 33.3% 66.6%,#CE1126 66.6%)}
+.f-UK{background:linear-gradient(90deg,transparent 43%,#C8102E 43% 57%,transparent 57%),linear-gradient(transparent 38%,#C8102E 38% 62%,transparent 62%),linear-gradient(90deg,transparent 37%,#fff 37% 63%,transparent 63%),linear-gradient(transparent 30%,#fff 30% 70%,transparent 70%),linear-gradient(34deg,transparent 44%,#fff 44% 56%,transparent 56%),linear-gradient(-34deg,transparent 44%,#fff 44% 56%,transparent 56%),#012169}
+
+/* lists */
+.list{background:var(--surface);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid var(--line);min-height:50px}
+.row:last-child{border-bottom:0}
+.row .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.row .dot.ring{background:none;box-shadow:inset 0 0 0 2.5px var(--c)}
+.row .main{flex:1;min-width:0}
+.row .name{font-weight:700;font-size:15.5px}
+.row .meta{font-size:13px;color:var(--muted)}
+.row .since{text-align:right;line-height:1.1}
+.row .since b{font-family:var(--display);font-size:22px;font-weight:700;display:block;font-variant-numeric:tabular-nums}
+.row .since span{font-size:12px;color:var(--muted)}
+.row .chevr{width:8px;height:8px;border-right:2px solid #C2CACE;border-top:2px solid #C2CACE;transform:rotate(45deg);flex:none}
+
+.fab{position:absolute;right:18px;bottom:102px;background:var(--accent);color:#fff;border-radius:999px;padding:13px 20px 13px 16px;font-weight:700;display:flex;gap:8px;align-items:center;box-shadow:0 10px 24px -8px rgba(14,106,112,.6)}
+.fab svg{width:18px;height:18px;stroke:#fff;stroke-width:2.6;fill:none}
+
+/* countries */
+.here{background:var(--ES-t);border-radius:18px;padding:10px 16px;display:flex;gap:12px;align-items:center}
+.here .flag{width:34px;height:24px;border-radius:5px}
+.here b{font-family:var(--display);font-size:18px}
+.crow{background:var(--surface);border-radius:18px;padding:11px 16px 11px;margin-bottom:8px}
+.crow .top{display:flex;align-items:center;gap:10px}
+.crow .cn{font-weight:700;font-size:16px;flex:1}
+.crow .num{font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
+.crow .num b{color:var(--ink);font-family:var(--display);font-size:19px}
+.bar{height:10px;border-radius:999px;background:#EDF1F2;margin:8px 0 5px;overflow:hidden;position:relative}
+.bar i{display:block;height:100%;border-radius:999px;background:var(--c)}
+.crow .foot{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.crow.warn{box-shadow:inset 0 0 0 1.5px var(--warn);background:#FFF8F8}
+.crow.warn .bar i{background:var(--warn)}
+.crow.warn .foot .left{color:var(--warn);font-weight:700;display:flex;align-items:center;gap:5px}
+.warnico{width:15px;height:15px}
+.note{font-size:13px;color:var(--muted);padding:6px 4px}
+
+/* detail */
+.big{display:flex;align-items:flex-end;gap:10px;margin:6px 0 2px}
+.big b{font-family:var(--display);font-size:84px;line-height:.85;font-weight:750;letter-spacing:-.04em;color:var(--c);font-variation-settings:"opsz" 96}
+.big span{font-size:18px;font-weight:700;padding-bottom:6px;line-height:1.15}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat{background:var(--surface);border-radius:14px;padding:10px 12px}
+.stat b{font-family:var(--display);font-size:22px;display:block;line-height:1.1}
+.stat span{font-size:12px;color:var(--muted);line-height:1.25;display:block}
+.btn{display:flex;justify-content:center;align-items:center;gap:8px;border-radius:14px;padding:14px;font-weight:700;font-size:16px;width:100%}
+.btn.pri{background:var(--accent);color:#fff}
+.btn.sec2{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+
+/* sheet */
+.dim{position:absolute;inset:0;background:rgba(17,32,38,.42)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--app);border-radius:26px 26px 0 0;padding:8px 16px 26px;box-shadow:0 -10px 40px rgba(0,0,0,.15)}
+.grab{width:38px;height:5px;border-radius:9px;background:#C9D1D3;margin:0 auto 12px}
+.sheethead{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.sheethead .ttl{font-size:24px}
+.chk{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.box{width:24px;height:24px;border-radius:7px;border:2px solid #C4CDD0;display:grid;place-items:center;flex:none}
+.box.on{background:var(--c);border-color:var(--c)}
+.box.on::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk .lbl{flex:1;font-weight:700}
+.chk .hint{font-size:12.5px;color:var(--muted)}
+.picker{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface);border-radius:14px;border:1.5px solid var(--line)}
+.picker .flag{width:28px;height:19px;border-radius:4px}
+.picker .pn{flex:1}
+.picker .pn small{display:block;font-size:12px;color:var(--muted)}
+.picker .pn b{font-size:16px}
+.picker.focus{border-color:var(--accent)}
+.toggle{width:51px;height:31px;border-radius:999px;background:#D4DBDD;position:relative;flex:none}
+.toggle::after{content:"";position:absolute;width:27px;height:27px;border-radius:50%;background:#fff;top:2px;left:2px;box-shadow:0 2px 4px rgba(0,0,0,.2)}
+.toggle.on{background:var(--accent)}
+.toggle.on::after{left:22px}
+.alsorow{display:flex;align-items:center;gap:12px;padding:14px 2px 10px}
+.alsorow div{flex:1}
+.alsorow b{display:block}
+.alsorow span{font-size:13px;color:var(--muted)}
+.counts{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);background:var(--accent-soft);border-radius:12px;padding:10px 12px;margin-top:10px}
+.arrowsep{display:flex;justify-content:center;padding:4px 0;color:var(--faint);font-size:13px}
+
+/* form */
+.field{background:var(--surface);border-radius:14px;padding:4px 14px}
+.frow{display:flex;justify-content:space-between;align-items:center;min-height:50px;border-bottom:1px solid var(--line);gap:12px}
+.frow:last-child{border-bottom:0}
+.frow label{color:var(--muted);font-size:14px}
+.frow .v{font-weight:700}
+.swatches{display:flex;gap:10px;flex-wrap:wrap;padding:12px 0 14px}
+.sw{width:34px;height:34px;border-radius:50%;background:var(--c);position:relative}
+.sw.on{box-shadow:0 0 0 3px var(--app),0 0 0 5px var(--c)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#E6EBEC;border-radius:11px;padding:3px;margin:12px 0 6px}
+.seg span{text-align:center;padding:8px 4px;border-radius:9px;font-size:14px;color:var(--muted)}
+.seg span.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stepper span{width:36px;height:32px;display:grid;place-items:center;font-size:18px;color:var(--accent)}
+.stepper b{min-width:44px;text-align:center;font-family:var(--display);font-size:18px;border-left:1px solid var(--line);border-right:1px solid var(--line);line-height:32px}
+.fhelp{font-size:13px;color:var(--muted);padding:6px 4px 0}
+.optcard{background:var(--surface);border-radius:14px;padding:12px 14px;border:1.5px solid var(--line);margin-bottom:8px;display:flex;gap:12px}
+.optcard.on{border-color:var(--accent);background:#F6FBFB}
+.radio{width:20px;height:20px;border-radius:50%;border:2px solid #C4CDD0;flex:none;margin-top:2px}
+.optcard.on .radio{border:6px solid var(--accent)}
+.optcard b{display:block}
+.optcard span{font-size:13px;color:var(--muted)}
+
+/* ---------- desktop ---------- */
+.desk-wrap{width:100%}
+.desk{width:1280px;height:880px;background:var(--app);border-radius:14px;overflow:hidden;display:grid;grid-template-columns:268px 1fr 340px;
+  box-shadow:0 0 0 1px #CDD6D7,0 40px 80px -40px rgba(24,51,60,.4)}
+.side{background:#EDF1F1;padding:22px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.brand{font-family:var(--display);font-weight:750;font-size:21px;letter-spacing:-.02em;display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.brand i{width:22px;height:22px;border-radius:7px;background:conic-gradient(var(--gym) 0 25%,var(--mom) 0 50%,var(--hair) 0 75%,var(--sober) 0)}
+.side h3{font-family:var(--display);font-size:14px;font-weight:650;color:var(--muted);margin:16px 6px 6px;display:flex;justify-content:space-between}
+.side h3 span{font-family:var(--body);font-weight:400;color:var(--accent)}
+.sitem{display:flex;align-items:center;gap:10px;padding:8px 8px;border-radius:10px;font-size:14.5px}
+.sitem.on{background:#fff}
+.sitem .dot{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.sitem .dot.ring{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.sitem .nm{flex:1}
+.sitem .ds{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.scntry{padding:7px 8px}
+.scntry .t{display:flex;align-items:center;gap:8px;font-size:14px}
+.scntry .t .nm{flex:1}
+.scntry .t .ds{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.scntry .mb{height:5px;border-radius:9px;background:#DCE3E4;margin-top:6px;overflow:hidden}
+.scntry .mb i{display:block;height:100%;background:var(--c);border-radius:9px}
+.scntry.warn .ds{color:var(--warn);font-weight:700}
+.scntry.warn .mb i{background:var(--warn)}
+.center{padding:22px 26px;display:flex;flex-direction:column}
+.dhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.dhead .m{font-family:var(--display);font-weight:750;font-size:40px;letter-spacing:-.03em;font-variation-settings:"opsz" 96}
+.dhead .m span{color:var(--faint);font-weight:500}
+.dhead .ctl{display:flex;gap:8px;align-items:center}
+.dcal{background:var(--surface);border-radius:18px;flex:1;display:flex;flex-direction:column;overflow:hidden}
+.dcal .wk{grid-template-columns:repeat(7,minmax(0,1fr));padding:12px 0 8px;border-bottom:1px solid var(--line);text-align:left}
+.dcal .wk span{padding-left:12px}
+.dgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:1fr;flex:1}
+.dc{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:8px 10px;position:relative;display:flex;flex-direction:column;gap:5px}
+.dc:nth-child(7n){border-right:0}
+.dc:nth-last-child(-n+7){border-bottom:0}
+.dc .n{font-size:14px;font-weight:700;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;margin-left:-5px}
+.dc.out{background:#FAFBFB}.dc.out .n{color:#C2CACE;font-weight:400}
+.dc.today .n{background:var(--accent);color:#fff}
+.dc.sel{box-shadow:inset 0 0 0 2px var(--accent);z-index:1}
+.dc .chips{display:flex;flex-direction:column;gap:3px}
+.dc .chip{font-size:11.5px;display:flex;align-items:center;gap:5px;color:var(--ink);white-space:nowrap;overflow:hidden}
+.dc .chip i{width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+.dc .chip i.ring{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
+.dc .stay{position:absolute;left:0;right:0;bottom:6px;height:18px;background:var(--ct);font-size:11px;font-weight:700;color:var(--cc);display:flex;align-items:center;gap:5px;padding-left:10px;white-space:nowrap}
+.dc .stay .flag{width:14px;height:10px;border-radius:2px}
+.dc .stay.split{background:linear-gradient(90deg,var(--PT-t) 0 50%,var(--ES-t) 50%);justify-content:space-between;padding:0 6px}
+.detail{border-left:1px solid var(--line);background:var(--surface);padding:22px 22px;display:flex;flex-direction:column;gap:6px}
+.detail .dd{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:-.02em;line-height:1.1}
+.travelcard{border-radius:16px;overflow:hidden;margin:14px 0 4px;border:1px solid var(--line)}
+.travelcard .leg{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.travelcard .leg:first-child{background:var(--PT-t)}
+.travelcard .leg:nth-child(2){background:var(--ES-t)}
+.travelcard .leg .flag{width:28px;height:19px;border-radius:4px}
+.travelcard .leg b{display:block}
+.travelcard .leg span{font-size:12.5px;color:var(--muted)}
+.travelcard .leg .cnt{margin-left:auto;text-align:right;font-size:12.5px}
+.travelcard .leg .cnt b{font-family:var(--display);font-size:17px;display:inline}
+.dlist .chk{padding:10px 0}
+.cal.tight{padding:6px 8px 4px}
+.cal.tight .wk{padding-bottom:2px}
+.cal.tight .c{height:36px;padding-top:3px}
+
+/* ---------- v11: year heatmaps ---------- */
+:root{--empty:#E7EDEE;--slip:#56636D;--gym-i:#C4322C;--mom-i:#2257C9;--hair-i:#A56A00;--sober-i:#16744F;--ES-i:#8F6C00;--PT-i:#236E45}
+.yhead{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px}
+.yhead .m{font-family:var(--display);font-weight:750;font-size:34px;letter-spacing:-.03em;font-variation-settings:"opsz" 96;display:flex;align-items:center;gap:10px}
+.yhead .ctl{display:flex;gap:6px}
+.plus{width:36px;height:36px;border-radius:50%;background:var(--accent);display:grid;place-items:center}
+.plus svg{width:16px;height:16px;stroke:#fff;stroke-width:2.6;fill:none}
+.seg.top{margin:0 0 12px}
+.hm{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));grid-template-rows:repeat(7,auto);grid-auto-flow:column;gap:var(--gp,1.5px)}
+.hm i{aspect-ratio:1;border-radius:var(--r,1.5px);background:var(--empty);position:relative}
+.hm i.on{background:var(--c)}
+.hm i.slip{background:var(--slip)}
+.hm i.pre{background:none}
+.hm i.fut{background:none;box-shadow:inset 0 0 0 1px var(--empty)}
+.hm i.today{box-shadow:0 0 0 1.5px var(--app),0 0 0 3px var(--ink);z-index:1}
+.hm i.split{background:linear-gradient(135deg,var(--a) 0 50%,var(--b) 50%)}
+.mlab{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));column-gap:var(--gp,1.5px);font-size:10.5px;color:var(--faint);height:14px;margin-bottom:3px}
+.mlab span{white-space:nowrap;width:0}
+.tcard{background:var(--surface);border-radius:18px;padding:12px 14px 13px;margin-bottom:9px}
+.tcard .top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:8px;gap:10px}
+.tcard .nm{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:7px}
+.tcard .nm i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.tcard .ls{font-size:12.5px;color:var(--muted)}
+.bign{display:flex;align-items:flex-end;gap:6px;line-height:.8}
+.bign b{font-family:var(--display);font-size:46px;font-weight:750;letter-spacing:-.04em;color:var(--ci);font-variant-numeric:tabular-nums;font-variation-settings:"opsz" 96}
+.bign span{font-size:11.5px;color:var(--muted);line-height:1.15;padding-bottom:1px}
+.hkey{display:flex;gap:12px;font-size:11.5px;color:var(--muted);margin-top:7px}
+.hkey span{display:flex;align-items:center;gap:5px}
+.hkey i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.wcard{background:var(--surface);border-radius:18px;padding:11px 14px 10px;margin-bottom:8px}
+.wcard .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.wcard .top b{font-size:15.5px}
+.wcard .top .now{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.ckey{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;color:var(--muted);margin-top:8px}
+.ckey span{display:flex;align-items:center;gap:5px}
+.ckey i{width:8px;height:8px;border-radius:2px;background:var(--c)}
+.ccompact .crow{padding:7px 14px 6px;margin-bottom:5px}
+.ccompact .crow .top{font-size:15px}
+.ccompact .crow .cn{font-size:15px}
+.ccompact .bar{height:7px;margin:5px 0 3px}
+.ccompact .crow .foot{font-size:12.5px}
+.dsum{background:var(--surface);border-radius:18px;padding:12px 14px;margin-top:12px}
+.dsum .dd{font-family:var(--display);font-weight:700;font-size:19px}
+.dsum .travelcard{margin:8px 0 8px}
+.dsum .travelcard .leg{padding:7px 12px}
+.dsum .travelcard .leg .flag{width:22px;height:15px}
+.dsum .tchips{display:flex;gap:6px;flex-wrap:wrap}
+.tchip{display:flex;align-items:center;gap:6px;font-size:13px;padding:5px 10px;border-radius:999px;border:1px solid var(--line)}
+.tchip i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.tchip.off{color:var(--faint)}
+.tchip.off i{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
+/* desktop year */
+.desk.year{grid-template-columns:268px 1fr}
+.yview{padding:22px 30px;display:flex;flex-direction:column;gap:10px;position:relative}
+.dseg{display:grid;grid-template-columns:1fr 1fr;background:#E6EBEC;border-radius:10px;padding:3px;width:180px}
+.dseg span{text-align:center;padding:6px 4px;border-radius:8px;font-size:14px;color:var(--muted)}
+.dseg span.on{background:#fff;color:var(--ink);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.yrow{display:grid;grid-template-columns:200px 1fr;gap:24px;align-items:end;background:var(--surface);border-radius:16px;padding:12px 18px 14px}
+.yrow .hm,.yrow .mlab{--gp:2.5px}
+.yrow .hm i{--r:2.5px}
+.yrow .bign b{font-size:52px}
+.yrow .nm{font-weight:700;font-size:15.5px;display:flex;align-items:center;gap:7px;margin-bottom:2px}
+.yrow .nm i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.yrow .ls{font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.yrow .mlab{font-size:11.5px}
+.tip{position:absolute;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px;font-size:12.5px;width:210px;box-shadow:0 12px 30px -10px rgba(0,0,0,.4);z-index:5}
+.tip b{display:block;font-size:13.5px;margin-bottom:4px}
+.tip .lg{display:flex;align-items:center;gap:7px;margin-top:3px}
+.tip .lg .flag{width:16px;height:11px;border-radius:2px}
+.tip::after{content:"";position:absolute;right:-6px;top:50%;width:12px;height:12px;background:var(--ink);transform:translateY(-50%) rotate(45deg);border-radius:2px}
+
+/* ---------- v12 ---------- */
+.hm{grid-template-columns:repeat(var(--cols,53),minmax(0,1fr))}
+.mlab{grid-template-columns:repeat(var(--cols,53),minmax(0,1fr))}
+.dseg.sm{width:auto;grid-template-columns:auto auto}
+.dseg.sm span{padding:5px 12px;font-size:13px}
+/* small-months year calendar */
+.ycal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 10px}
+.mm .mt{font-family:var(--display);font-size:12.5px;font-weight:700;margin:0 0 3px 3px}
+.mm .mt.cur{color:var(--accent)}
+.mmg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:1px}
+.md{height:var(--mh,15px);display:grid;place-items:center;font-size:8.5px;color:var(--ink);font-variant-numeric:tabular-nums;position:relative;border-radius:3px}
+.md.f{color:#C3CBCF}
+.md.hit{background:var(--c);color:#fff;font-weight:700;border-radius:50%;width:15px;justify-self:center}
+.md.today{font-weight:800}
+.md.today::before{content:"";position:absolute;width:15px;height:15px;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.ycal.all .md.today::before{top:0;transform:translate(-50%,0)}
+.ycal.all{--mh:18px}
+.ycal.all .md{place-items:start center;padding-top:1px}
+.md .hd{position:absolute;bottom:1.5px;left:0;right:0;display:flex;justify-content:center;gap:1px}
+.md .hd i{width:3px;height:3px;border-radius:50%;background:var(--c)}
+.ycal.ctry .md.in{background:var(--t);font-weight:700}
+.ycal .md.l{border-radius:4px 0 0 4px}.ycal .md.r{border-radius:0 4px 4px 0}.ycal .md.m{border-radius:0}.ycal .md.l.r{border-radius:4px}
+/* range selection */
+.c.rs{background:var(--accent-soft);border-radius:0}
+.c.rs.l{border-radius:12px 0 0 12px}.c.rs.r{border-radius:0 12px 12px 0}.c.rs.l.r{border-radius:12px}
+.c.rs.end .n{background:var(--accent);color:#fff;font-weight:700}
+.selbar{position:absolute;left:12px;right:12px;bottom:96px;background:var(--ink);color:#fff;border-radius:18px;padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 14px 30px -12px rgba(0,0,0,.45)}
+.selbar div{flex:1}.selbar b{display:block;font-size:15.5px}.selbar span{font-size:12.5px;opacity:.75}
+.selbar .go{background:#fff;color:var(--ink);opacity:1;border-radius:12px;padding:10px 14px;font-weight:700;font-size:14px}
+/* multi-select rows */
+.mrow{display:flex;align-items:center;gap:11px;padding:9px 14px;border-bottom:1px solid var(--line);min-height:46px}
+.mrow:last-child{border-bottom:0}
+.mrow .lbl{flex:1;font-weight:700}
+.mrow .st{font-size:12.5px;color:var(--muted);text-align:right}
+.mrow .flag{width:22px;height:15px}
+.mrow .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.box.mix{border-color:var(--c);background:#fff}
+.box.mix::after{content:"";width:10px;height:2.5px;border-radius:2px;background:var(--c)}
+/* tracker hero */
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:8px 0 2px}
+.hero .big b{font-size:76px}
+.hero .big span small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:3px}
+.hero .mark{width:auto;padding:11px 16px;font-size:15px;margin-bottom:6px}
+/* rules */
+.rule{background:var(--surface);border-radius:18px;padding:13px 16px}
+.rule .rn{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rule .rn b{font-size:15.5px}
+.rule .rd{font-size:13.5px;color:var(--muted);margin-top:1px}
+.rule .rv{display:flex;align-items:baseline;gap:7px;margin-top:8px}
+.rule .rv b{font-family:var(--display);font-size:34px;font-weight:750;letter-spacing:-.03em;line-height:1}
+.rule .rv span{color:var(--muted);font-size:14px}
+.rule .bar{margin:8px 0 6px}
+.rule .rf{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted)}
+.rchip{font-size:12px;border-radius:999px;padding:3px 9px;background:var(--accent-soft);color:var(--accent);font-weight:700;white-space:nowrap}
+.rlist{background:var(--surface);border-radius:18px;overflow:hidden}
+.ritem{display:flex;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line)}
+.ritem:last-child{border-bottom:0}
+.ritem .main{flex:1}
+.ritem .main b{display:block;font-size:15px}
+.ritem .main span{font-size:13px;color:var(--muted)}
+.ritem .rs{text-align:right;line-height:1.2}
+.ritem .rs b{display:block;font-family:var(--display);font-size:16px}
+.ritem .rs span{font-size:12px;color:var(--muted)}
+.ritem.warn .rs span{color:var(--warn);font-weight:700}
+.ritem .chevr{width:8px;height:8px;border-right:2px solid #C2CACE;border-top:2px solid #C2CACE;transform:rotate(45deg);flex:none}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 12px}
+.presets span{font-size:12.5px;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.presets span.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.seg4{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg4 span{text-align:center;padding:10px 6px;border-radius:12px;font-size:13.5px;background:var(--surface);border:1.5px solid var(--line)}
+.seg4 span.on{border-color:var(--accent);background:#F6FBFB;color:var(--accent);font-weight:700}
+.ccompact .crow .foot .rule-s{color:var(--muted)}
+/* desktop nav */
+.snav{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;font-size:14.5px;font-weight:600;color:var(--muted)}
+.snav.on{background:#fff;color:var(--ink)}
+.snav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+.detail .chk .flag{width:20px;height:14px}
+.dc .chip{font-size:11px}
+/* rules research section */
+.rules{margin-top:72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px 48px;align-items:start}
+.rules h2{font-family:var(--display);font-size:34px;font-weight:700;letter-spacing:-.02em;grid-column:1/-1;line-height:1.1}
+.rules h2 + p{grid-column:1/-1;color:var(--muted);max-width:70ch;margin-top:-16px}
+.rules h3{font-family:var(--display);font-size:19px;font-weight:700;margin-bottom:10px}
+.rules table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:16px;overflow:hidden;font-size:14px}
+.rules th,.rules td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.rules th{font-weight:700;background:#EDF1F1;font-size:13px}
+.rules tr:last-child td{border-bottom:0}
+.rules .wide{grid-column:1/-1}
+.rules pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;background:var(--ink);color:#E9EEF0;border-radius:16px;padding:18px 20px;font-size:13px;line-height:1.55;overflow:auto}
+.rules ul{padding-left:18px;display:grid;gap:6px;font-size:14.5px;max-width:70ch}
+.rules .q{background:var(--surface);border-radius:16px;padding:16px 20px}
+.rules .src{font-size:12.5px;color:var(--muted)}
+.rules a{color:var(--accent)}
+@media (max-width:1100px){.rules{grid-template-columns:1fr}}
+/* ---------- v13 ---------- */
+.dock{flex:none;padding:8px 16px 8px;background:var(--app);border-top:1px solid var(--line)}
+.dock .seg{margin:0}
+.yr{display:flex;align-items:center;gap:6px}
+.ychev{width:20px;height:20px;stroke:var(--muted);stroke-width:2.2;fill:none;stroke-linecap:round;stroke-linejoin:round;margin-top:3px}
+.yr.open .ychev{transform:rotate(180deg)}
+.ymenu{position:absolute;left:16px;top:112px;width:250px;background:var(--surface);border-radius:16px;box-shadow:0 18px 40px -12px rgba(17,32,38,.35),0 0 0 1px var(--line);padding:6px;z-index:4}
+.yopt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:11px}
+.yopt div{flex:1}.yopt b{display:block;font-family:var(--display);font-size:18px}.yopt span{font-size:12.5px;color:var(--muted)}
+.yopt.on{background:var(--accent-soft)}
+.yopt .tick{width:7px;height:13px;border:solid var(--accent);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-right:4px}
+.xbtn{width:32px;height:32px;border-radius:50%;background:#E6EBEC;display:grid;place-items:center}
+.xbtn svg{width:14px;height:14px;stroke:var(--muted);stroke-width:2.2;fill:none;stroke-linecap:round}
+.logsheet{padding-bottom:30px}
+.logsheet .mrow{min-height:44px;padding:8px 14px}
+.addopt{display:flex;align-items:center;gap:14px;background:var(--surface);border-radius:16px;padding:14px;margin-top:10px}
+.addopt div{flex:1}.addopt b{display:block;font-size:16px}.addopt span{font-size:13px;color:var(--muted)}
+.addopt .ai{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none}
+.addopt .ai svg{width:22px;height:22px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.addopt .chevr{width:8px;height:8px;border-right:2px solid #C2CACE;border-top:2px solid #C2CACE;transform:rotate(45deg);flex:none}
+.legend .lh{width:100%;height:0}
+.phone .dim{z-index:4}
+.phone .sheet{z-index:5}
+.ymenu{z-index:6}
+.presets{flex-wrap:nowrap;overflow:hidden;margin-right:-16px}
+.presets span{white-space:nowrap;flex:none}
+.ygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ycell{background:var(--surface);border-radius:14px;padding:11px 12px 12px;border:1.5px solid transparent}
+.ycell b{display:block;font-family:var(--display);font-size:19px;font-weight:700;margin-bottom:7px}
+.ycell .ys{display:grid;grid-template-columns:repeat(12,1fr);gap:2px}
+.ycell .ys i{height:6px;border-radius:2px;background:var(--empty)}
+.ycell .ys i.on{background:var(--accent);opacity:.75}
+.ycell.cur{border-color:var(--accent);background:#F6FBFB}
+.ycell.cur b{color:var(--accent)}
+.ycell.none b{color:var(--faint);font-weight:500}
+
+/* ---------- v13 council round 1 ---------- */
+.phone .scroll{overflow-y:auto;scrollbar-width:none}
+.phone .scroll::-webkit-scrollbar{display:none}
+.phone .scroll::after{content:"";display:block;height:18px}
+.ycal{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px}
+.mm .mt{font-size:14.5px;margin-bottom:5px}
+.md{height:var(--mh,22px);font-size:11px}
+.md.hit{width:22px}
+.md.today::before{width:22px;height:22px}
+.ycal.all{--mh:27px}
+.ycal.all .md{padding-top:2px}
+.md .hd{bottom:2px;gap:2px}
+.md .hd i{width:4px;height:4px}
+.md .hd i.ring{background:none;box-shadow:inset 0 0 0 1.2px var(--c)}
+.row .dot.ring,.mrow .dot.ring{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.tcard .nm i.ring,.yrow .nm i.ring{background:none;box-shadow:inset 0 0 0 2px var(--c)}
+.legend i.ring{background:none;box-shadow:inset 0 0 0 1.5px var(--c)}
+.logsheet{top:318px;display:flex;flex-direction:column;padding-bottom:24px}
+.logsheet .lsbody{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.logsheet .sec{margin:12px 0 8px}
+.logsheet .mrow{min-height:42px;padding:7px 14px}
+.presets{margin-right:0;overflow:hidden}
+.ygwrap{max-height:300px;overflow-y:auto;scrollbar-width:none;margin:0 -2px;padding:0 2px}
+.dc .chip{min-width:0;max-width:100%}
+.dc .chip .ct{overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* ---------- v13 council round 2 ---------- */
+.ykey{padding:0 2px 12px;gap:5px 12px}
+.mlab{color:var(--muted)}
+.tab{color:var(--muted)}
+.c.today .n{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink);font-weight:700}
+.c.rs.end .n{background:var(--accent);color:#fff;box-shadow:none}
+.dc.today .n{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.logsheet{top:306px}
+.field .frow .v.go{display:flex;align-items:center;gap:6px}
+.field .frow .v.go::after{content:"";width:7px;height:7px;border-right:2px solid #C2CACE;border-top:2px solid #C2CACE;transform:rotate(45deg);margin-left:6px;flex:none}
+
+/* ---------- v13 council round 3 nits ---------- */
+.md.wd{color:var(--faint);font-size:9.5px;font-weight:700;height:16px;padding:0!important;place-items:center!important}
+
+/* ---------- goals ---------- */
+.rchip.goal{background:#FFF1D6;color:#8A5A00}
+.rchip.sm{font-size:11px;padding:2px 7px;margin-left:8px;vertical-align:2px}
+.seg.aim{margin:0 0 10px}
+.goalbar{position:relative}
+.goalbar::after{content:"";position:absolute;right:0;top:0;bottom:0;width:3px;background:var(--ink);border-radius:2px}
+</style>
+</head>
+<body>
+<div class="board">
+  <nav class="topnav" aria-label="Variations">
+    <a href="index.html">All variations</a>
+    <div class="pn"><a href="v12.html">Previous: v12</a></div>
+  </nav>
+
+  <header class="intro">
+    <div>
+      <h1><small>Round 4, variation 13</small>Thumb reach and rules</h1>
+      <p class="lede">v12 with your notes applied. The things you touch most sit near the bottom of the screen, logging opens straight from the calendar, and the rule editor handles tax residency as well as visa limits.</p>
+    </div>
+    <div class="ideas">
+      <h2>What changed from v12</h2>
+      <ul>
+        <li>Home loses the top buttons. The Habits / Countries switch sits just above the tab bar, where your thumb is.</li>
+        <li>Tap the year (on Home or Calendar) to open a scrolling grid of years, each with a strip showing which months have entries.</li>
+        <li>Tapping a day, or dragging across several, opens the log sheet straight away. The separate picking screen is gone.</li>
+        <li>The log sheet uses short dates (1–14 Nov, or 28 Nov – 3 Dec across months) and has Save at the bottom. Countries just show ticked, unticked or mixed.</li>
+        <li>The + tab is now Add: a new habit or a new country, not logging.</li>
+        <li>Every rule is either a limit to stay under or a goal to reach. Spain is a limit (avoid tax residency), Portugal a goal (get tax residency). Rules also say exactly when the line is crossed: "more than 183" for Spain, "183 or more" for the UK.</li>
+        <li>The year calendar's key names the habits as well as the countries.</li>
+        <li>The product and data decisions for whoever builds this are <a href="#decisions">at the bottom of the page</a>.</li>
+      </ul>
+    </div>
+  </header>
+
+  <section class="frames">
+
+    <!-- 1 HOME HABITS -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="yhead"><div class="m yr">2026<svg class="ychev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+          <div id="habit-cards"></div>
+        </div>
+        <div class="dock"><div class="seg"><span class="on">Habits</span><span>Countries</span></div></div>
+        <div class="tabbar" data-tabs="0"></div>
+      </div>
+      <figcaption><b>Home, habits.</b> Nothing at the top but the year. The Habits / Countries switch sits right above the tabs.</figcaption>
+    </figure>
+
+    <!-- 2 HOME COUNTRIES -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="yhead"><div class="m yr">2026<svg class="ychev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+          <div class="wcard">
+            <div class="top"><b>Where you were</b><span class="now"><span class="flag f-ES" style="width:16px;height:11px"></span>In Spain, day 18 of this stay</span></div>
+            <div class="mlab" id="where-lab"></div><div class="hm" id="where-hm"></div>
+            <div class="ckey" id="where-key"></div>
+          </div>
+          <div class="ccompact" id="clist"></div>
+        </div>
+        <div class="dock"><div class="seg"><span>Habits</span><span class="on">Countries</span></div></div>
+        <div class="tabbar" data-tabs="0"></div>
+      </div>
+      <figcaption><b>Home, countries.</b> Same switch at the bottom. Each country shows its main rule under the bar, because "left" can mean left this year, left in the rolling window or left this stay.</figcaption>
+    </figure>
+
+    <!-- 2b YEAR PICKER -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="yhead"><div class="m yr open">2026<svg class="ychev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+          <div id="habit-cards-2"></div>
+        </div>
+        <div class="dock"><div class="seg"><span class="on">Habits</span><span>Countries</span></div></div>
+        <div class="tabbar" data-tabs="0"></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="sheethead"><div class="ttl">Pick a year</div><span class="xbtn"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+          <div class="sub" style="margin:2px 0 12px">The strip under each year shows which months have anything logged.</div>
+          <div class="ygwrap" id="ygwrap"><div class="ygrid" id="ygrid"></div></div>
+        </div>
+      </div>
+      <figcaption><b>Switching year.</b> Tap the year to open this sheet. The grid holds any number of years and scrolls, years with nothing logged are greyed out, and the sheet sits within thumb reach.</figcaption>
+    </figure>
+
+    <!-- 3 CALENDAR YEAR -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="yhead"><div class="m yr">2026<svg class="ychev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div><div class="ctl"><span class="dseg sm"><span class="on">Year</span><span>Month</span></span></div></div>
+          <div class="legend ykey" id="ycal-key"></div>
+          <div class="ycal all" id="ycal-all"></div>
+        </div>
+        <div class="tabbar" data-tabs="1"></div>
+      </div>
+      <figcaption><b>Calendar, year.</b> Every month at once. The background shows where you were (split on days in two places), dots show habits, and the key names both. Tap a day or drag across days to log them.</figcaption>
+    </figure>
+
+    <!-- 5 LOG SHEET FOR A RANGE -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="mhead"><div class="m" style="font-size:26px">Nov <span>2026</span></div><div class="ctl"><span class="dseg sm"><span>Year</span><span class="on">Month</span></span><span class="chev"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></span><span class="chev"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></span></div></div>
+          <div class="cal"><div class="wk"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div><div class="grid" data-cal="all" data-m="11" data-range="1-14"></div></div>
+        </div>
+        <div class="tabbar" data-tabs="1"></div>
+        <div class="sheet logsheet">
+          <div class="grab"></div>
+          <div class="sheethead"><div><div class="ttl" id="sheet-title"></div><div class="sub" id="sheet-sub"></div></div><span class="xbtn"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+          <div class="lsbody">
+            <div class="sec" style="margin-top:8px">Places <a href="#">Add a place</a></div>
+            <div class="list" id="sheet-places"></div>
+            <div class="sec">Habits</div>
+            <div class="list" id="sheet-habits"></div>
+          </div>
+          <button class="btn pri" id="sheet-save" style="margin-top:12px"></button>
+        </div>
+      </div>
+      <figcaption><b>Logging days.</b> Tap a day, or drag from the 1st to the 14th, and this opens straight away. The picked days stay visible above, and you can tap more of them to change the pick. Save is at the bottom.</figcaption>
+    </figure>
+
+    <!-- 6 TRACKER DETAIL -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="navrow"><span class="back"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Home</span><span class="act">Edit</span></div>
+          <div class="ttl" style="display:flex;align-items:center;gap:10px"><span style="width:14px;height:14px;border-radius:50%;background:var(--mom)"></span>Called mom</div>
+          <div class="hero" style="--c:var(--mom-i)">
+            <div class="big" style="--c:var(--mom-i);margin:0"><b>12</b><span>days since<br><small>Last done Thu 19 Nov</small></span></div>
+            <span class="btn pri mark">Mark today</span>
+          </div>
+          <div class="stats" id="momstats"></div>
+          <div class="yhead" style="margin:14px 0 8px"><div class="m" style="font-size:22px">2026</div><div class="ctl"><span class="dseg sm"><span class="on">Year</span><span>Month</span></span></div></div>
+          <div class="ycal" id="ycal-mom" style="--c:var(--mom)"></div>
+        </div>
+        <div class="tabbar" data-tabs="0"></div>
+      </div>
+      <figcaption><b>Habit detail.</b> Opens on the year. The number and a one-tap Mark today lead, then how often you usually do it, then every day you did it this year.</figcaption>
+    </figure>
+
+    <!-- 7 COUNTRY DETAIL: CALENDAR YEAR -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="navrow"><span class="back"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Home</span><span class="act">Edit</span></div>
+          <div class="ttl" style="display:flex;align-items:center;gap:12px"><span class="flag f-ES" style="width:34px;height:23px;border-radius:5px"></span>Spain</div>
+          <div class="sub">Here now, day 18 of this stay</div>
+          <div class="rule" style="--c:var(--ES);margin-top:12px">
+            <div class="rn"><b>Tax residency</b><span class="rchip">Limit</span></div>
+            <div class="rd">Resident if more than 183 days, 1 Jan to 31 Dec</div>
+            <div class="rv"><b>141</b><span>of 183 days used</span></div>
+            <div class="bar"><i style="width:77%"></i><i style="position:absolute;left:77%;top:0;width:10.4%;background:repeating-linear-gradient(-45deg,var(--ES) 0 3px,#F6E7A8 3px 6px);border-radius:0 999px 999px 0"></i></div>
+            <div class="rf"><span>42 left, resets 1 Jan</span><span>If you stay to 20 Dec: 160</span></div>
+          </div>
+          <div class="yhead" style="margin:14px 0 8px"><div class="m" style="font-size:22px">2026</div><div class="ctl"><span class="dseg sm"><span class="on">Year</span><span>Month</span></span></div></div>
+          <div class="ycal ctry" id="ycal-es"></div>
+        </div>
+        <div class="tabbar" data-tabs="0"></div>
+      </div>
+      <figcaption><b>Country detail, calendar year rule.</b> The rule card says what's being counted and when it resets. The striped part of the bar is the forecast if you stay until 20 Dec.</figcaption>
+    </figure>
+
+    <!-- 8 COUNTRY DETAIL: ROLLING WINDOW -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="navrow"><span class="back"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg>Home</span><span class="act">Edit</span></div>
+          <div class="ttl" style="display:flex;align-items:center;gap:12px"><span class="flag f-PT" style="width:34px;height:23px;border-radius:5px"></span>Portugal</div>
+          <div class="sub">Last here 14 Nov</div>
+          <div class="rule" style="--c:var(--PT);margin-top:12px">
+            <div class="rn"><b>Tax residency</b><span class="rchip goal">Goal</span></div>
+            <div class="rd">Resident if more than 183 days in any 12 months</div>
+            <div class="rv"><b>47</b><span>of 184 days in the last 12 months</span></div>
+            <div class="bar goalbar"><i style="width:25.5%"></i></div>
+            <div class="rf"><span>137 to go</span><span id="pt-window"></span></div>
+          </div>
+          <div class="wcard" style="margin-top:10px;--c:var(--PT)">
+            <div class="top"><b>The last 12 months</b><span class="now">Each square is a day</span></div>
+            <div class="mlab" id="pt-lab"></div><div class="hm" id="pt-hm"></div>
+          </div>
+          <div class="sec" style="margin-top:14px">When days drop out</div>
+          <div class="list" id="pt-back"></div>
+          <div class="note" id="pt-plan"></div>
+          <div class="yhead" style="margin:14px 0 8px"><div class="m" style="font-size:22px">2026</div><div class="ctl"><span class="dseg sm"><span class="on">Year</span><span>Month</span></span></div></div>
+          <div class="ycal ctry" id="ycal-pt"></div>
+        </div>
+        <div class="tabbar" data-tabs="0"></div>
+      </div>
+      <figcaption><b>Country detail, goal to reach.</b> Portugal's rule is one you want to reach: tax residency, more than 183 days in any 12 months. The page counts up toward it, shows when old days drop out of the 12 months, and the earliest date you could get there. The year calendar follows below, like Spain.</figcaption>
+    </figure>
+
+    <!-- 9 EDIT COUNTRY -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="navrow"><span class="act">Cancel</span><b>Edit country</b><span class="act" style="font-weight:700">Save</span></div>
+          <div style="display:flex;align-items:center;gap:14px;margin:12px 0 16px"><span class="flag f-TH" style="width:54px;height:36px;border-radius:7px"></span><div><div class="ttl" style="font-size:26px">Thailand</div><div class="sub">58 days this year, last stay 1 Jan to 27 Feb</div></div></div>
+          <div class="sec" style="margin-top:0">Rules <a href="#">Add a rule</a></div>
+          <div class="rlist">
+            <div class="ritem warn"><div class="main"><b>My limit</b><span>60 days per calendar year</span></div><div class="rs"><b>58 / 60</b><span>2 left</span></div><span class="chevr"></span></div>
+            <div class="ritem"><div class="main"><b>Visa exemption</b><span id="th-visa">30 days per stay</span></div><div class="rs"><b>0 / 30</b><span>Not there now</span></div><span class="chevr"></span></div>
+            <div class="ritem"><div class="main"><b>Tax residency</b><span>180 days per calendar year</span></div><div class="rs"><b>58 / 180</b><span>122 left</span></div><span class="chevr"></span></div>
+          </div>
+          <div class="fhelp">Home shows the rule closest to its limit.</div>
+          <div class="sec">Color</div>
+          <div class="swatches">
+            <span class="sw" style="--c:var(--gym)"></span><span class="sw" style="--c:#E86A2C"></span><span class="sw" style="--c:var(--hair)"></span><span class="sw" style="--c:var(--sober)"></span><span class="sw" style="--c:#0E8FA0"></span><span class="sw" style="--c:var(--mom)"></span><span class="sw on" style="--c:var(--TH)"></span><span class="sw" style="--c:var(--MX)"></span>
+          </div>
+          <div style="margin-top:6px"><button class="btn sec2" style="color:var(--warn)">Remove Thailand</button></div>
+        </div>
+      </div>
+      <figcaption><b>Edit a country.</b> A country can have several rules at once: your own limit, a visa limit and a tax limit, each counted separately.</figcaption>
+    </figure>
+
+    <!-- 9b ADD -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="yhead"><div class="m yr">2026<svg class="ychev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+          <div id="habit-cards-3"></div>
+        </div>
+        <div class="dock"><div class="seg"><span class="on">Habits</span><span>Countries</span></div></div>
+        <div class="tabbar" data-tabs="2"></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="sheethead"><div class="ttl">Add</div><span class="xbtn"><svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8"/></svg></span></div>
+          <div class="addopt"><span class="ai" style="background:var(--gym)"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></span><div><b>A habit</b><span>Something you do, or something you're cutting out</span></div><span class="chevr"></span></div>
+          <div class="addopt"><span class="ai" style="background:var(--accent)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.4 2.5 3.4 5.2 3.4 8s-1 5.5-3.4 8c-2.4-2.5-3.4-5.2-3.4-8s1-5.5 3.4-8z"/></svg></span><div><b>A country</b><span>Count your days there against one or more rules</span></div><span class="chevr"></span></div>
+          <div class="fhelp" style="padding:12px 4px 4px">To log days, tap them on Home or in the Calendar.</div>
+        </div>
+      </div>
+      <figcaption><b>Add.</b> The + tab adds a habit or a country. Logging happens on the days themselves.</figcaption>
+    </figure>
+
+    <!-- 9c EDIT RULE: GOAL -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="navrow"><span class="act">Cancel</span><b>Edit rule</b><span class="act" style="font-weight:700">Save</span></div>
+          <div class="presets"><span class="on">Tax residency</span><span>Schengen</span><span>Each stay</span><span>Custom</span></div>
+          <div class="seg aim"><span>Stay under it</span><span class="on">Reach it</span></div>
+          <div class="field">
+            <div class="frow"><label>Name</label><span class="v">Tax residency</span></div>
+            <div class="frow"><label>Days</label><div class="stepper"><span>−</span><b>183</b><span>+</span></div></div>
+            <div class="frow"><label>Reached at</label><span class="v go">More than 183</span></div>
+          </div>
+          <div class="sec" style="margin:14px 0 8px">Counted over</div>
+          <div class="seg4"><span>Calendar year</span><span>Year from a date</span><span class="on">Rolling window</span><span>Each stay</span></div>
+          <div class="field" style="margin-top:8px">
+            <div class="frow"><label>Window length (days)</label><div class="stepper"><span>−</span><b>365</b><span>+</span></div></div>
+          </div>
+          <div class="sec" style="margin:14px 0 8px">Counts days in</div>
+          <div class="field">
+            <div class="frow"><label>Countries</label><span class="v go" style="display:flex;align-items:center;gap:6px"><span class="flag f-PT" style="width:16px;height:11px"></span>Portugal</span></div>
+            <div class="frow"><label>A day counts if</label><span class="v go">I was there at all</span></div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <div class="frow"><label>In force</label><span class="v go">Always</span></div>
+            <div class="frow"><label>Alert me</label><span class="v go">If I fall behind</span></div>
+          </div>
+        </div>
+      </div>
+      <figcaption><b>Edit rule, a goal.</b> Every rule is either a limit to stay under or a goal to reach. Here Portugal's tax residency is a goal: more than 183 days in any 12 months, so a 365-day rolling window.</figcaption>
+    </figure>
+
+    <!-- 10 EDIT RULE -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="navrow"><span class="act">Cancel</span><b>New rule</b><span class="act" style="font-weight:700">Add</span></div>
+          <div class="presets"><span>Tax residency</span><span class="on">Schengen</span><span>Each stay</span><span>Custom</span></div>
+          <div class="fhelp" style="padding:0 4px 10px">Schengen is always a limit to stay under.</div>
+          <div class="field">
+            <div class="frow"><label>Name</label><span class="v">Schengen short stay</span></div>
+            <div class="frow"><label>Days</label><div class="stepper"><span>−</span><b>90</b><span>+</span></div></div>
+            <div class="frow"><label>Reached at</label><span class="v go">More than 90</span></div>
+          </div>
+          <div class="sec" style="margin:14px 0 8px">Counted over</div>
+          <div class="seg4"><span>Calendar year</span><span>Year from a date</span><span class="on">Rolling window</span><span>Each stay</span></div>
+          <div class="field" style="margin-top:8px">
+            <div class="frow"><label>Window length (days)</label><div class="stepper"><span>−</span><b>180</b><span>+</span></div></div>
+          </div>
+          <div class="sec" style="margin:14px 0 8px">Counts days in</div>
+          <div class="field">
+            <div class="frow"><label>Countries</label><span class="v go" style="display:flex;align-items:center;gap:6px"><span class="flag f-ES" style="width:16px;height:11px"></span><span class="flag f-PT" style="width:16px;height:11px"></span>29 Schengen countries</span></div>
+            <div class="frow"><label>A day counts if</label><span class="v go">I was there at all</span></div>
+          </div>
+          <div class="field" style="margin-top:8px">
+            <div class="frow"><label>In force</label><span class="v go">Always</span></div>
+            <div class="frow"><label>Alert me</label><span class="v go">10 days before</span></div>
+          </div>
+          <div class="fhelp">A day in any of these countries counts once, even if you were in two of them that day. Arrival and departure days both count.</div>
+        </div>
+      </div>
+      <figcaption><b>New rule, Schengen.</b> The Schengen preset fixes the aim to Stay under it, so the switch is hidden. A rule can count one country or a group: days anywhere in the 29 Schengen countries add up together.</figcaption>
+    </figure>
+
+    <!-- 11 EDIT TRACKER -->
+    <figure>
+      <div class="phone">
+        <div class="status"><span>9:41</span><span class="ic"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"></span></span></div>
+        <div class="scroll">
+          <div class="navrow"><span class="act">Cancel</span><b>Edit habit</b><span class="act" style="font-weight:700">Save</span></div>
+          <div class="field" style="margin-top:12px">
+            <div class="frow"><label>Name</label><span class="v">Alcohol</span></div>
+          </div>
+          <div class="sec">What kind of habit?</div>
+          <div class="optcard"><span class="radio"></span><div><b>Something I do</b><span>Counts days since you last did it.</span></div></div>
+          <div class="optcard on"><span class="radio"></span><div><b>Something I'm cutting out</b><span>Counts days without it. Log the days it happens.</span></div></div>
+          <div class="sec">Color</div>
+          <div class="swatches">
+            <span class="sw" style="--c:var(--gym)"></span><span class="sw" style="--c:#E86A2C"></span><span class="sw" style="--c:var(--hair)"></span><span class="sw on" style="--c:var(--sober)"></span><span class="sw" style="--c:#0E8FA0"></span><span class="sw" style="--c:var(--mom)"></span><span class="sw" style="--c:var(--TH)"></span><span class="sw" style="--c:var(--MX)"></span>
+          </div>
+          <div class="field">
+            <div class="frow"><label>Remind me</label><span class="v">Off</span></div>
+            <div class="frow"><label>Show on home</label><span class="toggle on"></span></div>
+          </div>
+          <div class="sec">Preview</div>
+          <div id="preview-card"></div>
+          <button class="btn sec2" style="color:var(--warn)">Remove Alcohol</button>
+        </div>
+      </div>
+      <figcaption><b>Edit habit.</b> The only thing the app knows is the name and the kind. Every label (days without, Logged, Current streak) comes from those two.</figcaption>
+    </figure>
+
+    <!-- DESKTOP HOME -->
+    <figure class="desk-wrap">
+      <div class="desk year">
+        <aside class="side">
+          <div class="brand"><i></i>Daybook</div>
+          <button class="btn pri" style="padding:11px"><svg viewBox="0 0 16 16" width="16" height="16" stroke="#fff" stroke-width="2.6" fill="none"><path d="M8 2v12M2 8h12"/></svg>Add habit or country</button>
+          <div style="margin-top:10px"><div class="snav on"><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg>Home</div><div class="snav "><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</div></div>
+          <h3>Habits <span>Add</span></h3>
+          <div class="sitem"><span class="dot" style="--c:var(--gym)"></span><span class="nm">Gym</span><span class="ds">1 day</span></div>
+          <div class="sitem"><span class="dot" style="--c:var(--mom)"></span><span class="nm">Called mom</span><span class="ds">12 days</span></div>
+          <div class="sitem"><span class="dot ring" style="--c:var(--sober)"></span><span class="nm">Alcohol</span><span class="ds">23 without</span></div>
+          <div class="sitem"><span class="dot" style="--c:var(--hair)"></span><span class="nm">Haircut</span><span class="ds">38 days</span></div>
+          <h3>Countries <span>Add</span></h3>
+          <div class="sclist"></div>
+        </aside>
+        <main class="yview" id="yview">
+          <div class="dhead" style="margin-bottom:4px"><div class="m yr">2026<svg class="ychev" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></div></div>
+          <div id="desk-rows"></div>
+        </main>
+      </div>
+      <figcaption style="max-width:none"><b>Desktop, home.</b> The same year cards as the phone, as wide rows. Hovering a square shows that day.</figcaption>
+    </figure>
+
+    <!-- DESKTOP CALENDAR -->
+    <figure class="desk-wrap">
+      <div class="desk">
+        <aside class="side">
+          <div class="brand"><i></i>Daybook</div>
+          <button class="btn pri" style="padding:11px"><svg viewBox="0 0 16 16" width="16" height="16" stroke="#fff" stroke-width="2.6" fill="none"><path d="M8 2v12M2 8h12"/></svg>Add habit or country</button>
+          <div style="margin-top:10px"><div class="snav "><svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg>Home</div><div class="snav on"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Calendar</div></div>
+          <h3>Habits <span>Add</span></h3>
+          <div class="sitem"><span class="dot" style="--c:var(--gym)"></span><span class="nm">Gym</span><span class="ds">1 day</span></div>
+          <div class="sitem"><span class="dot" style="--c:var(--mom)"></span><span class="nm">Called mom</span><span class="ds">12 days</span></div>
+          <div class="sitem"><span class="dot ring" style="--c:var(--sober)"></span><span class="nm">Alcohol</span><span class="ds">23 without</span></div>
+          <div class="sitem"><span class="dot" style="--c:var(--hair)"></span><span class="nm">Haircut</span><span class="ds">38 days</span></div>
+          <h3>Countries <span>Add</span></h3>
+          <div class="sclist"></div>
+        </aside>
+        <main class="center">
+          <div class="dhead"><div class="m">November <span>2026</span></div><div class="ctl"><span class="dseg"><span>Year</span><span class="on">Month</span></span><span class="pill">Today</span><span class="chev"><svg viewBox="0 0 16 16"><path d="M10 3 5 8l5 5"/></svg></span><span class="chev"><svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></span></div></div>
+          <div class="dcal"><div class="wk"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="dgrid" id="dgrid"></div></div>
+        </main>
+        <aside class="detail">
+          <div class="sub">Picked day</div>
+          <div class="dd">Saturday<br>14 November</div>
+          <div class="sec" style="margin-top:16px">Places <a href="#">Add a place</a></div>
+          <div class="dlist">
+            <div class="chk"><span class="box on" style="--c:var(--PT)"></span><span class="flag f-PT"></span><span class="lbl">Portugal</span></div>
+            <div class="chk"><span class="box on" style="--c:var(--ES)"></span><span class="flag f-ES"></span><span class="lbl">Spain</span></div>
+          </div>
+          <div class="sub" style="margin-top:6px">This day counts for both.</div>
+          <div class="sec" style="margin-top:16px">Habits</div>
+          <div class="dlist">
+            <div class="chk"><span class="box" style="--c:var(--gym)"></span><span class="lbl">Gym</span></div>
+            <div class="chk"><span class="box" style="--c:var(--mom)"></span><span class="lbl">Called mom</span></div>
+            <div class="chk"><span class="box" style="--c:var(--sober)"></span><span class="lbl">Alcohol</span></div>
+            <div class="chk"><span class="box" style="--c:var(--hair)"></span><span class="lbl">Haircut</span></div>
+          </div>
+          <div style="margin-top:auto"><button class="btn pri">Save day</button></div>
+        </aside>
+      </div>
+      <figcaption style="max-width:none"><b>Desktop, calendar.</b> Year / Month switch like the phone. Click a day or drag across days to pick them. The right pane is the same checklist as the phone sheet, with Save at the bottom (Save 14 days for a range).</figcaption>
+    </figure>
+  </section>
+
+
+  <section class="rules" id="decisions">
+    <h2>Decisions for implementation</h2>
+    <p>The product and data decisions made so far, separate from the screens above. Give this section and the country rules research below to whoever builds it. Anything not yet agreed is listed under open questions.</p>
+
+    <div>
+      <h3>Product</h3>
+      <ul>
+        <li>A mobile app and a web app. The phone screens above are the app; the web app uses the desktop layout.</li>
+        <li>Storage is kept simple: either local storage on the device, or a Couchbase backend.</li>
+        <li>Everything is tracked by calendar day. There are no times of day.</li>
+        <li>Two kinds of thing are tracked: habits and countries. Both are logged the same way: on a given day it either applies or it doesn't.</li>
+        <li>Data spans any number of years. Switching year must work for many years (a grid, not a short list).</li>
+      </ul>
+    </div>
+
+    <div>
+      <h3>Days are the record</h3>
+      <ul>
+        <li>A logged day holds a list of places and a list of habits, any number of each.</li>
+        <li>One day can count for several countries. There is no main country and no special travel-day type: being in two countries is just two places on that day.</li>
+        <li>Logging works on a set of days. Pick one day or a range, set each place and habit on or off, and saving writes that to every picked day. A mixed item (on for some picked days) stays as it is unless changed.</li>
+        <li>Counts, stays, streaks and "days since" are worked out from the logged days, not stored separately (proposed, see open questions).</li>
+      </ul>
+    </div>
+
+    <div>
+      <h3>Habits</h3>
+      <ul>
+        <li>The user chooses the name and color. The app never assumes what a habit is, so no habit-specific wording anywhere.</li>
+        <li>Two kinds. <b>Something I do</b>: logged on the days it happens, shows days since the last one. <b>Something I'm cutting out</b>: also logged on the days it happens, shows days without it and the current streak.</li>
+        <li>Every label comes from the name and the kind.</li>
+        <li>Optional reminder after a number of days, off by default.</li>
+      </ul>
+    </div>
+
+    <div>
+      <h3>Countries and rules</h3>
+      <ul>
+        <li>A country can have several rules. Each is counted and checked on its own.</li>
+        <li>Every rule has an aim. <b>Stay under it</b>: a limit to avoid, such as staying out of tax residency or within a visa allowance. <b>Reach it</b>: a goal, such as spending enough days somewhere to become tax resident. The same rule shapes work for both.</li>
+        <li>A rule has: a name; its aim (stay under it or reach it); the countries it covers (one, or a group such as Schengen, counted together with each day counted once); a number of days; whether the line is crossed at more than that number or at that number; the period (calendar year, a year starting on another date, a rolling window of N days, or each stay); whether a day counts for any presence or only at midnight; an alert setting (for limits: some days before the limit; for goals: when you fall behind); optional dates it applies from and to; and a free-text note.</li>
+        <li>Presets fill in common rules: tax residency (183 days, calendar year, more than), Schengen (90 days in any 180, the 29 member countries) and each stay. A preset can fix the aim and hide the switch: Schengen is always Stay under it. Everything else stays editable, and checking a rule for your situation is the user's job.</li>
+        <li>Rules the model can't express go in the note, for example the US weighted three-year formula, limits on the number of entries, required time abroad, exits that don't restart the clock, and the UK ties tests.</li>
+        <li>The app works out, per rule: days counted so far; for limits, days left and a forecast if you stay until a chosen date; for goals, days still needed and the earliest date you could reach it if you were there every day from tomorrow; for rolling windows, when old days drop out (good news for a limit, bad news for a goal) and, for limits, how long you could stay if you arrived today; for each-stay rules, the current or last stay.</li>
+        <li>Alert when a limit gets close, or when a goal falls behind.</li>
+        <li>Home shows one number per country: the rule that most needs attention (the limit closest to being crossed, or a goal). Goals are labelled as goals.</li>
+      </ul>
+    </div>
+
+    <div class="q wide">
+      <h3>Open questions</h3>
+      <ul>
+        <li><b>Days as the only stored record.</b> Proposed: yes, everything else is derived. Not yet confirmed.</li>
+        <li><b>Stays.</b> Worked out from runs of consecutive days, or logged as explicit entry and exit? Proposed: consecutive days, accepting that a day trip out and back splits a stay.</li>
+        <li><b>Groups like Schengen.</b> Built in, with membership dates (Cyprus is expected to join around 2027), or a list of countries the user picks? The mockup assumes the user picks, helped by presets.</li>
+        <li><b>Midnight country.</b> Only the UK rule needs it. Ask for it only when a midnight rule exists, or never?</li>
+        <li><b>Which time zone defines a day</b> when you travel? Not discussed yet.</li>
+        <li><b>Local storage or Couchbase.</b> Local storage is simplest, but then the app and the web app each keep their own data and never see each other's logs. Couchbase can sync them; check that it has a client for the web app as well as the mobile app before committing.</li>
+        <li><b>Reminders and warnings.</b> How they reach the user (push, email, in-app only) hasn't been discussed.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="rules" id="rules">
+    <h2>Country rules: what exists, and the model it needs</h2>
+    <p>Researched for this round, from official sources where they could be reached. ✓ means checked on a government or EU page, ~ means news or Wikipedia only, ? means unconfirmed. Rules change, so check before relying on any of this.</p>
+
+    <div class="wide">
+      <h3>The kinds of rule out there</h3>
+      <table>
+        <tr><th>Counted over</th><th>Real examples</th><th>What the model needs</th></tr>
+        <tr><td>Calendar year</td><td>Spain tax residency: more than 183 days, 1 Jan to 31 Dec, short absences still count ✓. Thailand tax residency: 180 days in the calendar year ✓.</td><td>Limit, and whether it's "more than" or "at least".</td></tr>
+        <tr><td>Year from another date</td><td>UK tax year 6 Apr to 5 Apr: 183 days or more makes you resident; 16, 46 or 91 days matter depending on your ties ✓. Australia from 1 Jul ?. New Zealand and India from 1 Apr ~.</td><td>Year start date.</td></tr>
+        <tr><td>Rolling window</td><td>Schengen: 90 days in any 180, checked back from every day of the stay ✓. Portugal tax: more than 183 days in any 12 months starting or ending in the year ✓.</td><td>Window length in days.</td></tr>
+        <tr><td>Each stay</td><td>Thailand visa-free stay: 60 days, cut to 30 from 15 Sep 2026 ~. US visa waiver: 90 days ✓. UK visitor: up to 6 months a visit, with no set yearly number ✓. Mexico up to 180 ~. Georgia 1 year ~.</td><td>Stays, worked out from runs of consecutive days.</td></tr>
+        <tr><td>Group of countries</td><td>Schengen counts 29 countries as one; Cyprus is expected to join around July 2027 ✓/~. The CA-4 (Guatemala, El Salvador, Honduras, Nicaragua) share one allowance ~.</td><td>A rule can cover several countries.</td></tr>
+        <tr><td>Several limits at once</td><td>Thailand and Sri Lanka: 30 days a visit and 90 in any 180 ~. Thailand for you: visa-free stay length plus the tax year.</td><td>Several rules per country, all checked.</td></tr>
+      </table>
+    </div>
+
+    <div>
+      <h3>How a day counts</h3>
+      <ul>
+        <li><b>Any part of the day</b> counts as a full day for Schengen (arrival and departure both count) and for the US presence test ✓.</li>
+        <li><b>At midnight</b> is the UK rule: a day counts if you're there at the end of it, with an exception for passing through ✓.</li>
+        <li><b>The boundary day matters.</b> Spain and Portugal need more than 183 days, the UK and US 183 or more ✓. So each rule stores which one it uses.</li>
+      </ul>
+    </div>
+
+    <div>
+      <h3>Left out on purpose (a note on the rule instead)</h3>
+      <ul>
+        <li>The US substantial presence test, which weights three years of days (this year + ⅓ of last year + ⅙ of the year before) ✓.</li>
+        <li>Limits on how many times you enter (Thailand: two visa-free land entries a year) ~, and minimum time abroad before coming back (Albania for US citizens) ~.</li>
+        <li>Short trips that don't restart the clock, such as US visa waiver trips to Canada or Mexico ✓, and the UK's ties tests.</li>
+      </ul>
+    </div>
+
+    <div class="wide" style="display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px 48px;align-items:start">
+      <div>
+        <h3>Proposed model</h3>
+<pre>type Day = {
+  date: string             // "2026-11-14"
+  places: Country[]        // every country you were in that day
+  midnight?: Country       // only asked for if a rule counts at midnight
+  habits: TrackerId[]      // every habit logged that day
+}
+
+type Tracker = {
+  name: string             // whatever the user calls it
+  kind: "do" | "avoid"     // days since / days without
+  color: string
+}
+
+type Rule = {
+  name: string             // "Tax residency"
+  aim: "stay-under" | "reach"   // a limit to avoid, or a goal
+  countries: Country[]     // one country, or a group like Schengen
+  days: number             // 183
+  crossedAt: "more-than" | "at-least"
+  period:
+    | { kind: "year", starts: "01-01" }   // "04-06" = UK tax year
+    | { kind: "rolling", days: number }   // 180
+    | { kind: "stay" }                    // each run of days
+  dayCounts: "any-time" | "midnight"
+  alert?: number           // limits: days before; goals: when behind
+  validFrom?: string       // rules change, e.g. Thailand 2026
+  validTo?: string
+  note?: string            // anything the model can't express
+}</pre>
+      </div>
+      <div>
+        <h3>Sources</h3>
+        <p class="src">Sources include boe.es (Spain IRPF art. 9), rd.go.th, gov.uk RDR3 and HMRC RFIG20710, the EU short-stay calculator, Portugal CIRS art. 16, cbp.gov, irs.gov and gov.uk/standard-visitor.</p>
+      </div>
+    </div>
+</section>
+</div>
+<script>
+/* ---------- shared mock data ---------- */
+const Y=2026, J1=new Date(Y,0,1);
+const idx=(m,d)=>Math.round((new Date(Y,m-1,d)-J1)/864e5);
+const idxOf=dt=>Math.round((dt-J1)/864e5);
+const dateOf=i=>new Date(Y,0,1+i);
+const TODAY=idx(12,1), NDAYS=365;
+const MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=i=>`${dateOf(i).getDate()} ${MN[dateOf(i).getMonth()]}`;
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const dset=l=>new Set(l.map(([m,d])=>idx(m,d)));
+const gym=new Set();{const r=rng(7),p=[.55,.35,.5,.3,.45,.3,.15];for(let i=0;i<idx(11,1);i++){if(r()<p[(dateOf(i).getDay()+6)%7])gym.add(i)}[2,3,5,7,9,10,12,16,17,19,23,24,26,30].forEach(d=>gym.add(idx(11,d)))}
+const mom=dset([[1,4],[1,18],[2,1],[2,15],[3,3],[3,17],[4,2],[4,16],[5,1],[5,14],[5,31],[6,13],[6,28],[7,12],[7,26],[8,9],[8,23],[9,8],[9,20],[10,4],[10,22],[11,5],[11,19]]);
+const hair=dset([[1,20],[2,22],[3,25],[4,26],[5,30],[6,28],[7,26],[8,29],[9,26],[10,24]]);
+const alc=new Set();{const r=rng(11);for(let i=0;i<idx(11,8);i++){const wd=dateOf(i).getDay();if(r()<(wd===5||wd===6?.42:.08))alc.add(i)}alc.add(idx(11,6));alc.add(idx(11,8))}
+const STAYS=[['TH',[1,1],[2,27]],['MX',[2,27],[3,20]],['ES',[4,15],[7,1]],['UK',[7,1],[7,31]],['PT',[8,1],[9,2]],['ES',[9,2],[10,16]],['PT',[11,1],[11,14]],['ES',[11,14],[12,1]]];
+const where=Array.from({length:NDAYS},()=>[]);STAYS.forEach(([c,a,b])=>{for(let i=idx(...a);i<=idx(...b);i++)where[i].push(c)});
+const HAB=[
+  {name:'Gym',set:gym,c:'gym',n:1,unit:'day since',last:'Last done Mon 30 Nov'},
+  {name:'Called mom',set:mom,c:'mom',n:12,unit:'days since',last:'Last done Thu 19 Nov'},
+  {name:'Alcohol',set:alc,c:'sober',n:23,unit:'days without',last:'Last logged Sun 8 Nov',avoid:true,lastI:idx(11,8)},
+  {name:'Haircut',set:hair,c:'hair',n:38,unit:'days since',last:'Last done Sat 24 Oct'}];
+const COUNTRIES=[
+  {c:'ES',n:'Spain',u:141,l:183,rule:'183 days per calendar year',left:'42 left this year'},
+  {c:'PT',n:'Portugal',u:47,l:184,rule:'Goal, any 12 months',left:'137 to go',goal:true},
+  {c:'UK',n:'United Kingdom',u:31,l:90,rule:'90 days per UK tax year',left:'59 left until 5 Apr'},
+  {c:'TH',n:'Thailand',u:58,l:60,rule:'60 days per calendar year',left:'2 days left this year',warn:true},
+  {c:'MX',n:'Mexico',u:22,l:180,rule:'180 days per stay',left:'Last stay was 22 days'}];
+const ST=document;
+
+/* ---------- tab bars ---------- */
+const tabIcons=[
+ '<svg viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19z"/></svg>',
+ '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.5" cy="14.5" r="1" fill="currentColor"/><circle cx="12" cy="14.5" r="1" fill="currentColor"/></svg>',
+ '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8M8 12h8"/></svg>'];
+ST.querySelectorAll('[data-tabs]').forEach(t=>{const on=+t.dataset.tabs;t.innerHTML=['Home','Calendar','Add'].map((n,k)=>`<span class="tab ${k===on?'on':''}">${tabIcons[k]}${n}</span>`).join('')});
+
+/* ---------- month calendars ---------- */
+function cells(m){const f=new Date(Y,m-1,1),lead=(f.getDay()+6)%7,dim=new Date(Y,m,0).getDate(),rows=Math.ceil((lead+dim)/7);
+  return Array.from({length:rows*7},(_,k)=>new Date(Y,m-1,1-lead+k))}
+ST.querySelectorAll('[data-cal]').forEach(g=>{
+  const m=+g.dataset.m,[ra,rb]=(g.dataset.range||'0-0').split('-').map(Number);
+  g.innerHTML=cells(m).map((dt,k)=>{
+    const i=idxOf(dt),out=dt.getMonth()!==m-1,w=where[i]||[],cl=['c'],d=dt.getDate();let inner=`<span class="n">${d}</span>`;
+    if(out)cl.push('out'); if(i===TODAY)cl.push('today');
+    if(!out&&d>=ra&&d<=rb){cl.push('rs');if(d===ra||k%7===0)cl.push('l');if(d===rb||k%7===6)cl.push('r');if(d===ra||d===rb)cl.push('end')}
+    if(i<=TODAY){
+      inner+=`<span class="dots">${HAB.filter(t=>t.set.has(i)).map(t=>`<i class="${t.avoid?'ring':''}" style="--c:var(--${t.c})"></i>`).join('')}</span>`;
+      if(w.length===2&&!out){cl.push('travel');inner+=`<span class="fl2">${w.map(c=>`<span class="flag f-${c}"></span>`).join('')}</span>`}
+      if(w.length===1)inner+=`<span class="band" style="background:var(--${w[0]});opacity:${out?.35:.9};${(k%7===0||!(where[i-1]||[]).includes(w[0]))?'border-radius:4px 0 0 4px;left:4px;':''}${(k%7===6||!(where[i+1]||[]).includes(w[0])||i===TODAY)?'border-radius:0 4px 4px 0;right:4px;':''}"></span>`;
+    }
+    return `<div class="${cl.join(' ')}">${inner}</div>`}).join('');
+});
+const habitKey=HAB.map(t=>`<span><i class="${t.avoid?'ring':''}" style="--c:var(--${t.c})"></i>${t.name}</span>`).join('');
+
+/* ---------- small-months year calendar ---------- */
+function ycal(el,mode){let h='';
+  for(let m=1;m<=12;m++){const lead=(new Date(Y,m-1,1).getDay()+6)%7,dim=new Date(Y,m,0).getDate();let g=['M','T','W','T','F','S','S'].map(w=>`<span class="md wd">${w}</span>`).join('');
+    for(let k=0;k<lead;k++)g+='<span class="md"></span>';
+    for(let d=1;d<=dim;d++){const i=idx(m,d),cl=['md'],col=(lead+d-1)%7;let st='',inner=d;
+      if(i>TODAY)cl.push('f');
+      else if(mode.set){if(mode.set.has(i))cl.push('hit')}
+      else if(mode.c){if(where[i].includes(mode.c)){cl.push('in');const p=d>1&&col>0&&where[i-1].includes(mode.c),n=d<dim&&col<6&&i<TODAY&&where[i+1].includes(mode.c);cl.push(!p&&!n?'l r':!p?'l':!n?'r':'m')}}
+      else{const w=where[i];if(w.length===1)st=`background:var(--${w[0]}-t)`;if(w.length===2)st=`background:linear-gradient(135deg,var(--${w[0]}-t) 50%,var(--${w[1]}-t) 50%)`;
+        const ds=HAB.filter(t=>t.set.has(i)).map(t=>`<i class="${t.avoid?'ring':''}" style="--c:var(--${t.c})"></i>`).join('');if(ds)inner+=`<span class="hd">${ds}</span>`}
+      if(i===TODAY)cl.push('today');
+      g+=`<span class="${cl.join(' ')}" ${st?`style="${st}"`:''}>${inner}</span>`}
+    h+=`<div class="mm"><div class="mt ${m===12?'cur':''}">${MN[m-1]}</div><div class="mmg">${g}</div></div>`}
+  el.innerHTML=h}
+ycal(ST.getElementById('ycal-all'),{});
+ycal(ST.getElementById('ycal-mom'),{set:mom});
+const yes=ST.getElementById('ycal-es');yes.style.setProperty('--t','var(--ES-t)');ycal(yes,{c:'ES'});
+const ypt=ST.getElementById('ycal-pt');ypt.style.setProperty('--t','var(--PT-t)');ycal(ypt,{c:'PT'});
+ST.getElementById('ycal-key').innerHTML=COUNTRIES.map(o=>`<span><i style="--c:var(--${o.c}-t);border-radius:3px;box-shadow:inset 0 0 0 1px var(--${o.c})"></i>${o.c==='UK'?'UK':o.n}</span>`).join('')+'<span class="lh"></span>'+HAB.map(t=>`<span><i class="${t.avoid?'ring':''}" style="--c:var(--${t.c})"></i>${t.name}</span>`).join('');
+
+/* ---------- year heatmaps (weeks start Monday) ---------- */
+function cellsFor(cls,from=0,to=NDAYS-1){const lead=(dateOf(from).getDay()+6)%7;let h='';for(let k=0;k<lead;k++)h+='<i class="pre"></i>';
+  for(let i=from;i<=to;i++){const [c,st]=i>TODAY?['fut','']:cls(i);h+=`<i class="${c}${i===TODAY?' today':''}" ${st?`style="${st}"`:''} data-i="${i}"></i>`}return h}
+const colsFor=(from,to)=>Math.ceil(((dateOf(from).getDay()+6)%7+to-from+1)/7);
+function mlab(short=true,from=0,to=NDAYS-1){const lead=(dateOf(from).getDay()+6)%7;let h='';
+  for(let i=from;i<=to;i++){if(dateOf(i).getDate()===1||(i===from&&dateOf(i).getDate()<20))h+=`<span style="grid-column:${Math.floor((lead+i-from)/7)+1}">${short?MN[dateOf(i).getMonth()][0]:MN[dateOf(i).getMonth()]}</span>`}return h}
+const habitCls=t=>i=>[t.avoid?(t.set.has(i)?'slip':i>t.lastI?'on':''):(t.set.has(i)?'on':''),''];
+const whereCls=i=>{const w=where[i];return w.length===2?['split',`--a:var(--${w[0]});--b:var(--${w[1]})`]:w.length===1?['on',`--c:var(--${w[0]})`]:['','']};
+const hkey=t=>t.avoid?`<div class="hkey"><span><i style="background:var(--slip)"></i>Logged</span><span><i></i>Current streak</span></div>`:'';
+const card=t=>`<div class="tcard" style="--c:var(--${t.c});--ci:var(--${t.c}-i)"><div class="top"><div><div class="nm"><i class="${t.avoid?'ring':''}"></i>${t.name}</div><div class="ls">${t.last}</div></div><div class="bign"><b>${t.n}</b><span>${t.unit.replace(' ','<br>')}</span></div></div><div class="mlab">${mlab()}</div><div class="hm">${cellsFor(habitCls(t))}</div>${hkey(t)}</div>`;
+['habit-cards','habit-cards-2','habit-cards-3'].forEach(id=>ST.getElementById(id).innerHTML=HAB.map(card).join(''));
+ST.getElementById('preview-card').innerHTML=card(HAB[2]);
+ST.getElementById('where-lab').innerHTML=mlab();
+ST.getElementById('where-hm').innerHTML=cellsFor(whereCls);
+ST.getElementById('where-key').innerHTML=COUNTRIES.map(o=>`<span><i style="--c:var(--${o.c})"></i>${o.c==='UK'?'UK':o.n}</span>`).join('');
+
+/* ---------- countries list ---------- */
+const warnSvg='<svg class="warnico" viewBox="0 0 16 16"><path d="M8 1.5 15 14H1z" fill="currentColor"/><path d="M8 6v3.6M8 11.4v.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>';
+ST.getElementById('clist').innerHTML=COUNTRIES.map(o=>`
+  <div class="crow ${o.warn?'warn':''}" style="--c:var(--${o.c})"><div class="top"><span class="flag f-${o.c}"></span><span class="cn">${o.n}${o.goal?'<span class="rchip goal sm">Goal</span>':''}</span><span class="num"><b>${o.u}</b> of ${o.l}</span></div>
+  <div class="bar"><i style="width:${o.u/o.l*100}%"></i></div>
+  <div class="foot"><span class="left">${o.warn?warnSvg:''}${o.left}</span><span class="rule-s">${o.rule}</span></div></div>`).join('');
+ST.querySelectorAll('.sclist').forEach(el=>el.innerHTML=COUNTRIES.map(o=>`<div class="scntry ${o.warn?'warn':''}" style="--c:var(--${o.c})"><div class="t"><span class="flag f-${o.c}" style="width:16px;height:11px"></span><span class="nm">${o.n}</span><span class="ds">${o.u}/${o.l}</span></div><div class="mb"><i style="width:${o.u/o.l*100}%"></i></div></div>`).join(''));
+
+/* ---------- log sheet for 1-14 Nov ---------- */
+const RA=idx(11,1),RB=idx(11,14),RN=RB-RA+1;
+const fmtRange=(a,b)=>{const A=dateOf(a),B=dateOf(b);return a===b?fmt(a):A.getMonth()===B.getMonth()?`${A.getDate()}–${B.getDate()} ${MN[A.getMonth()]}`:`${fmt(a)} – ${fmt(b)}`};
+ST.getElementById('sheet-title').textContent=fmtRange(RA,RB);
+ST.getElementById('sheet-sub').textContent=`${RN} days`;
+ST.getElementById('sheet-save').textContent=`Save ${RN} days`;
+function mrow(test,lead,label,c,showCount){let n=0;for(let i=RA;i<=RB;i++)if(test(i))n++;
+  const box=n===RN?'on':n?'mix':'';const st=showCount&&n?`${n} of ${RN} days`:'';
+  return `<div class="mrow"><span class="box ${box}" style="--c:var(--${c})"></span>${lead}<span class="lbl">${label}</span><span class="st">${st}</span></div>`}
+ST.getElementById('sheet-places').innerHTML=['PT','ES'].map(c=>mrow(i=>where[i].includes(c),`<span class="flag f-${c}"></span>`,COUNTRIES.find(o=>o.c===c).n,c,false)).join('');
+ST.getElementById('sheet-habits').innerHTML=HAB.map(t=>mrow(i=>t.set.has(i),`<span class="dot ${t.avoid?'ring':''}" style="--c:var(--${t.c})"></span>`,t.name,t.c,true)).join('');
+
+/* ---------- year picker grid ---------- */
+{let h='';for(let y=2011;y<=2026;y++){const r=rng(y);let strip='';let any=false;
+  for(let m=0;m<12;m++){const on=y===2026?true:y!==2017&&r()>.12;if(on)any=true;strip+=`<i class="${on?'on':''}"></i>`}
+  h+=`<div class="ycell ${y===2026?'cur':''} ${any?'':'none'}"><b>${y}</b><span class="ys">${strip}</span></div>`}
+ ST.getElementById('ygrid').innerHTML=h;requestAnimationFrame(()=>{const w=ST.getElementById('ygwrap');w.scrollTop=w.scrollHeight})}
+
+/* ---------- habit detail stats ---------- */
+{const days=[...mom].filter(i=>i<=TODAY).sort((a,b)=>a-b),gaps=days.slice(1).map((d,k)=>d-days[k]);
+ ST.getElementById('momstats').innerHTML=`<div class="stat"><b>${days.length}</b><span>times in 2026</span></div><div class="stat"><b>${Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length)} days</b><span>usual gap</span></div><div class="stat"><b>${Math.max(...gaps)} days</b><span>longest gap</span></div>`}
+
+/* ---------- Portugal rolling window ---------- */
+{const W=365,W0=TODAY-W+1,inPT=i=>i>=0&&i<NDAYS&&where[i].includes('PT'),need=184;
+ let used=0;for(let i=W0;i<=TODAY;i++)if(inPT(i))used++;
+ const full=i=>{const d=dateOf(i);return `${d.getDate()} ${MN[d.getMonth()]} ${d.getFullYear()}`};
+ ST.getElementById('pt-window').textContent=`Since ${full(W0)}`;
+ const cols=colsFor(W0,TODAY);['pt-lab','pt-hm'].forEach(id=>ST.getElementById(id).style.setProperty('--cols',cols));
+ ST.getElementById('pt-lab').innerHTML=mlab(true,W0,TODAY);
+ ST.getElementById('pt-hm').innerHTML=cellsFor(i=>inPT(i)?['on','']:['',''],W0,TODAY);
+ const runs=[];for(let i=W0;i<=TODAY;i++)if(inPT(i)){if(runs.length&&runs.at(-1)[1]===i-1)runs.at(-1)[1]=i;else runs.push([i,i])}
+ ST.getElementById('pt-back').innerHTML=runs.map(([a,b])=>`<div class="row" style="min-height:40px;padding:8px 14px"><div class="main"><div class="name" style="font-size:14.5px">${b-a+1} days drop out</div></div><span class="meta">${fmt(a+W)} to ${full(b+W)}</span></div>`).join('');
+ // be there every day from tomorrow: first day the 365-day count reaches the goal
+ const stay=new Set();let j=TODAY;for(;;){j++;stay.add(j);let n=0;for(let k=j-W+1;k<=j;k++)if(inPT(k)||stay.has(k))n++;if(n>=need)break}
+ ST.getElementById('pt-plan').textContent=`Be there every day from tomorrow and you'd reach it on ${full(j)}.`;
+ if(used!==47)console.error('PT 12-month count',used)}
+
+/* ---------- desktop home rows ---------- */
+const rowHTML=(head,cls,extra='')=>`<div class="yrow" ${extra}>${head}<div><div class="mlab">${mlab(false)}</div><div class="hm">${cellsFor(cls)}</div></div></div>`;
+ST.getElementById('desk-rows').innerHTML=`<div style="display:flex;flex-direction:column;gap:10px">${HAB.map(t=>rowHTML(`<div><div class="nm"><i class="${t.avoid?'ring':''}"></i>${t.name}</div><div class="ls">${t.last}</div><div class="bign"><b>${t.n}</b><span>${t.unit.replace(' ','<br>')}</span></div>${hkey(t)}</div>`,habitCls(t),`style="--c:var(--${t.c});--ci:var(--${t.c}-i)"`)).join('')}
+${rowHTML(`<div><div class="nm" style="gap:8px"><span class="flag f-ES" style="width:16px;height:11px"></span>Where you were</div><div class="ls">In Spain, day 18 of this stay</div><div class="ckey" style="margin-top:0">${COUNTRIES.map(o=>`<span><i style="--c:var(--${o.c})"></i>${o.c==='UK'?'UK':o.n}</span>`).join('')}</div></div>`,whereCls,'id="where-row"')}</div>`;
+requestAnimationFrame(()=>{const yv=ST.getElementById('yview'),cell=ST.querySelector(`#where-row .hm i[data-i="${idx(11,14)}"]`);
+  const a=yv.getBoundingClientRect(),r=cell.getBoundingClientRect();cell.style.boxShadow='0 0 0 1.5px #fff,0 0 0 3px var(--accent)';cell.style.zIndex=2;
+  const tip=ST.createElement('div');tip.className='tip';tip.innerHTML='<b>Saturday 14 November</b>Counts for both places<div class="lg"><span class="flag f-PT"></span>Portugal</div><div class="lg"><span class="flag f-ES"></span>Spain</div>';
+  yv.appendChild(tip);tip.style.left=(r.left-a.left-210-12)+'px';tip.style.top=(r.top-a.top-tip.offsetHeight/2+r.height/2)+'px'});
+
+/* ---------- desktop month ---------- */
+const NAMES={ES:'Spain',PT:'Portugal'};
+ST.getElementById('dgrid').innerHTML=cells(11).map((dt,k)=>{
+  const i=idxOf(dt),out=dt.getMonth()!==10,w=i<=TODAY?(where[i]||[]):[];const cl=['dc'];if(out)cl.push('out');if(i===TODAY)cl.push('today');if(!out&&dt.getDate()===14)cl.push('sel');
+  const chips=i<=TODAY?HAB.filter(t=>t.set.has(i)).map(t=>`<span class="chip"><i class="${t.avoid?'ring':''}" style="--c:var(--${t.c})"></i><span class="ct">${t.name}</span></span>`).join(''):'';
+  let stay='';
+  if(w.length===2&&!out)stay=`<span class="stay split"><span class="flag f-${w[0]}"></span><span class="flag f-${w[1]}"></span></span>`;
+  else if(w.length===1){const c=w[0],start=k%7===0||!(where[i-1]||[]).includes(c)||(where[i-1]||[]).length===2,end=k%7===6||i===TODAY||!(where[i+1]||[]).includes(c);
+    stay=`<span class="stay" style="--ct:var(--${c}-t);--cc:var(--${c});${start?'border-radius:6px 0 0 6px;z-index:2;overflow:visible;':''}${end?'border-radius:0 6px 6px 0;':''}${start?'left:6px;':''}${end?'right:6px;':''}${out?'opacity:.5':''}">${start?`<span class="flag f-${c}"></span>${NAMES[c]}`:''}</span>`}
+  return `<div class="${cl.join(' ')}"><span class="n">${dt.getDate()}</span><div class="chips">${chips}</div>${stay}</div>`}).join('');
+</script>
+</body>
+</html>
