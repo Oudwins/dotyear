@@ -14,6 +14,7 @@ import {
   placesToCreate,
   selectionCounts,
   selectionTitle,
+  sheetHabits,
   sheetPlaces,
 } from "@dotyear/core";
 
@@ -54,6 +55,7 @@ export function LogChecklist({
     [snap.days, selection],
   );
   const total = selection.length;
+  const habits = sheetHabits(snap.habits);
   const places = sheetPlaces(snap.countries, counts.places, changes);
   const ticked = places.filter(
     (c) =>
@@ -159,7 +161,7 @@ export function LogChecklist({
         <SectionTitle className="mt-4 mb-2">Habits</SectionTitle>
         {snap.habits.length > 0 ? (
           <div className="bg-surface overflow-hidden rounded-[18px]">
-            {snap.habits.map((h) => {
+            {habits.map((h) => {
               const n = counts.habits.get(h.id) ?? 0;
               const state = itemState(n, total, changes.habits[h.id]);
               return (

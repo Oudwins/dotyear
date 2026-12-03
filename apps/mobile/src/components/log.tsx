@@ -21,6 +21,7 @@ import {
   placesToCreate,
   selectionCounts,
   selectionTitle,
+  sheetHabits,
   sheetPlaces,
 } from "@dotyear/core";
 
@@ -113,6 +114,7 @@ function LogChecklist({
     [snap.days, selection],
   );
   const total = selection.length;
+  const habits = sheetHabits(snap.habits);
   const places = sheetPlaces(snap.countries, counts.places, changes);
   const ticked = places.filter(
     (p) =>
@@ -229,7 +231,7 @@ function LogChecklist({
               overflow: "hidden",
             }}
           >
-            {snap.habits.map((h, i) => {
+            {habits.map((h, i) => {
               const n = counts.habits.get(h.id) ?? 0;
               const state = itemState(n, total, changes.habits[h.id]);
               return (
@@ -242,7 +244,7 @@ function LogChecklist({
                   count={
                     partialCount(n, total, changes.habits[h.id]) ?? undefined
                   }
-                  last={i === snap.habits.length - 1}
+                  last={i === habits.length - 1}
                   onPress={() =>
                     setChanges((ch) => ({
                       ...ch,

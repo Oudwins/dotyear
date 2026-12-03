@@ -16,6 +16,8 @@ import {
   midnightQuestion,
   selectionCounts,
   selectionTitle,
+  sheetHabits,
+  sheetPlaces,
 } from "./logging";
 import { makeRule } from "./model";
 import { yearStrips } from "./views";
@@ -93,6 +95,26 @@ describe("dates", () => {
     expect(year.lead).toBe(3);
     expect(year.columns).toBe(53);
     expect(year.months).toHaveLength(12);
+  });
+});
+
+describe("log sheet order", () => {
+  it("lists places and habits A to Z, whatever is ticked", () => {
+    const changes = { ...emptyChanges(), places: { PT: true } };
+    const counts = new Map([["TH", 2]]);
+    expect(sheetPlaces([], counts, changes)).toEqual(["PT", "TH"]);
+    const habit = (name: string) => ({
+      id: name,
+      name,
+      kind: "do" as const,
+      color: "#000",
+      remindAfter: null,
+      showOnHome: true,
+      createdAt: "2026-01-01",
+    });
+    expect(
+      sheetHabits([habit("Reading"), habit("Alcohol")]).map((h) => h.name),
+    ).toEqual(["Alcohol", "Reading"]);
   });
 });
 

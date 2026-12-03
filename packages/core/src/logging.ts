@@ -1,6 +1,7 @@
 import type { CountryCode } from "./countries";
 import type { ISODate } from "./dates";
-import type { Country, Day } from "./model";
+import type { Country, Day, Habit } from "./model";
+import { countryName } from "./countries";
 import {
   dateParts,
   formatRange,
@@ -62,22 +63,24 @@ export function nextState(current: Tri) {
   return current !== "on";
 }
 
-/** Places to offer in the sheet: ones on the picked days first, then the rest. */
+/** Places to offer in the sheet, A to Z, so ticking one never moves it. */
 export function sheetPlaces(
   countries: Country[],
   counts: Map<CountryCode, number>,
   changes: LogChanges,
 ) {
-  const codes = [
+  return [
     ...new Set([
       ...counts.keys(),
       ...Object.keys(changes.places),
       ...countries.map((c) => c.code),
     ]),
-  ];
-  const present = (c: CountryCode) =>
-    (counts.get(c) ?? 0) > 0 || changes.places[c] === true;
-  return codes.sort((a, b) => Number(present(b)) - Number(present(a)));
+  ].sort((a, b) => countryName(a).localeCompare(countryName(b)));
+}
+
+/** Habits to offer in the sheet, A to Z. */
+export function sheetHabits(habits: Habit[]) {
+  return [...habits].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** The updated days. A day left with nothing on it is stored empty. */
