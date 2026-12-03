@@ -31,7 +31,7 @@ export function DetailCalendar({
   const [view, setView] = useState<"year" | "month">("year");
   const [year, setYear] = useState(now.year);
   const [month, setMonth] = useState(now.month);
-  const picking = useDayPicking(today, false);
+  const picking = useDayPicking(false);
   // Switching view changes the calendar's height. Keep its header (and the
   // finger on it) where it was by scrolling the page by the difference.
   const header = useRef<HTMLDivElement>(null);
@@ -130,6 +130,7 @@ export function DetailCalendar({
         selection={picking.selection}
         today={today}
         onClose={picking.clear}
+        dragging={picking.dragging}
       />
     </>
   );

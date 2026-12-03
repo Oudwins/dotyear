@@ -35,9 +35,10 @@ export default function CountryPage() {
   );
   // Day colors are worked out once per data change and shared.
   const look = useMemo(() => dayLooks(snap), [snap]);
+  // Includes planned days ahead of today, which the counts leave out.
   const has = useCallback(
-    (d: ISODate) => view?.presence.dates.has(d) ?? false,
-    [view],
+    (d: ISODate) => !!snap.days.get(d)?.places.includes(code),
+    [snap, code],
   );
   const light = tint(country?.color ?? c.accent);
   const mode = useMemo(
@@ -48,7 +49,7 @@ export default function CountryPage() {
     () => ({ kind: "country" as const, color: light, has }),
     [light, has],
   );
-  const picking = useDayPicking(today, false);
+  const picking = useDayPicking(false);
   const edit = () =>
     router.push({ pathname: "/countries/[code]/edit", params: { code } });
 

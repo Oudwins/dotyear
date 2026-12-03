@@ -48,7 +48,7 @@ function CalendarPage() {
   const year = search.year ?? now.year;
   const month = search.month ?? now.month;
   const [yearPicker, setYearPicker] = useState(false);
-  const picking = useDayPicking(today, !desktop, desktop ? [today] : []);
+  const picking = useDayPicking(!desktop, desktop ? [today] : []);
 
   const look = dayLooks(snap);
 
@@ -324,6 +324,7 @@ function CalendarPage() {
         selection={picking.selection}
         today={today}
         onClose={picking.clear}
+        dragging={picking.dragging}
       />
     </>
   );

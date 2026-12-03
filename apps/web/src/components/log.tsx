@@ -223,15 +223,19 @@ export function LogSheet({
   selection,
   today,
   onClose,
+  dragging,
 }: {
   selection: ISODate[];
   today: ISODate;
   onClose: () => void;
+  /** Days are still being dragged over: keep the sheet off them till it ends. */
+  dragging?: boolean;
 }) {
   const title = selectionTitle(selection);
   return (
     <Sheet
       open={selection.length > 0}
+      hidden={dragging}
       onClose={onClose}
       dim={false}
       label="Log days"

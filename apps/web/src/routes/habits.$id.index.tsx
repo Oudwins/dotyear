@@ -117,12 +117,12 @@ function HabitPage() {
         mode={{
           kind: "hits",
           color: habit.color,
-          has: (d) => view.logged.has(d),
+          has: (d) => !!snap.days.get(d)?.habits.includes(id),
         }}
         single={{
           kind: "hits",
           color: habit.color,
-          has: (d) => view.logged.has(d),
+          has: (d) => !!snap.days.get(d)?.habits.includes(id),
         }}
       />
     </Screen>

@@ -177,20 +177,16 @@ const MonthBlock = memo(
             let dots: DayLook["habits"] = [];
             let hit = false;
             let bold = false;
-            if (!future && mode.kind === "all") {
+            if (mode.kind === "all") {
               const look = mode.look(date);
               if (look.places[0])
                 bg = { a: look.places[0].tint, b: look.places[1]?.tint };
               dots = look.habits;
-            } else if (!future && mode.kind === "hits") {
+            } else if (mode.kind === "hits") {
               hit = mode.has(date);
-            } else if (!future && mode.kind === "country" && mode.has(date)) {
+            } else if (mode.has(date)) {
               const prev = day > 1 && col > 0 && mode.has(addDays(date, -1));
-              const next =
-                day < dim &&
-                col < 6 &&
-                date < today &&
-                mode.has(addDays(date, 1));
+              const next = day < dim && col < 6 && mode.has(addDays(date, 1));
               style.backgroundColor = mode.tint;
               style.borderTopLeftRadius = style.borderBottomLeftRadius = prev
                 ? 0
@@ -206,13 +202,16 @@ const MonthBlock = memo(
               style.borderWidth = 2;
               style.borderColor = c.accent;
             }
+            // Planned days look like logged ones, faded.
+            const planned = future && (hit || bold || !!bg || dots.length > 0);
+            if (planned && !isPicked) style.opacity = 0.55;
             const isToday = date === today;
             // Only days that need a circle get a wrapper view.
             const label = (
               <T
                 f={hit || bold || isToday ? "bodyBold" : "body"}
                 size={11}
-                color={hit ? "#fff" : future ? "#C3CBCF" : c.ink}
+                color={hit ? "#fff" : future && !planned ? "#C3CBCF" : c.ink}
               >
                 {day}
               </T>
@@ -373,7 +372,7 @@ export function YearCalendar({
         const day = row * 7 + col - weekday(isoDate(year, month, 1)) + 1;
         if (row < 0 || day < 1 || day > daysInMonth(year, month)) return null;
         const date = isoDate(year, month, day);
-        return date <= today ? date : null;
+        return date;
       }
       top = bottom + PAIR_GAP;
     }
@@ -454,7 +453,7 @@ export function MonthGrid({
     const col = Math.min(6, Math.max(0, Math.floor((x / w) * 7)));
     const row = Math.floor(y / (CELL_H + 2));
     const cell = cells[row * 7 + col];
-    return cell && cell.date <= today ? cell.date : null;
+    return cell?.date ?? null;
   };
   const gesture = useGridGesture(hit, picking, false);
   const isPicked = (d: ISODate) => picking?.picked.has(d) ?? false;
@@ -471,9 +470,15 @@ export function MonthGrid({
         const prevPicked = k % 7 !== 0 && isPicked(addDays(date, -1));
         const nextPicked = k % 7 !== 6 && isPicked(addDays(date, 1));
         const [a, b] = l.places;
-        const hitDay = !future && single?.kind === "hits" && single.has(date);
-        const inCountry =
-          !future && single?.kind === "country" && single.has(date);
+        const hitDay = single?.kind === "hits" && single.has(date);
+        const inCountry = single?.kind === "country" && single.has(date);
+        // Planned days look like logged ones, faded.
+        const planned =
+          future &&
+          !picked &&
+          (single
+            ? hitDay || inCountry
+            : l.places.length + l.habits.length > 0);
         // Range ends get a filled circle; row breaks only round the band.
         const end =
           picked &&
@@ -493,6 +498,7 @@ export function MonthGrid({
           style.borderTopRightRadius = style.borderBottomRightRadius =
             nextPicked ? 0 : 12;
         } else if (inCountry) style.backgroundColor = single.color;
+        if (planned) style.opacity = 0.55;
         const continuesLeft =
           a &&
           k % 7 !== 0 &&
@@ -500,12 +506,11 @@ export function MonthGrid({
         const continuesRight =
           a &&
           k % 7 !== 6 &&
-          date < today &&
           look(addDays(date, 1)).places.some((p) => p.code === a.code);
         const isToday = date === today;
         return (
           <View key={date} style={style}>
-            {!picked && !future && a && b && inMonth && !single ? (
+            {!picked && a && b && inMonth && !single ? (
               <Split a={a.tint} b={b.tint} w={w / 7} h={CELL_H} radius={12} />
             ) : null}
             <View
@@ -531,7 +536,7 @@ export function MonthGrid({
                     ? "#fff"
                     : !inMonth
                       ? c.outDay
-                      : future
+                      : future && !planned
                         ? c.faint
                         : c.ink
                 }
@@ -539,7 +544,7 @@ export function MonthGrid({
                 {dateParts(date).day}
               </T>
             </View>
-            {!future && !single && (
+            {!single && (
               <View
                 style={{
                   flexDirection: "row",
@@ -553,7 +558,7 @@ export function MonthGrid({
                 ))}
               </View>
             )}
-            {!future && !single && a && b && inMonth && (
+            {!single && a && b && inMonth && (
               <View
                 style={{
                   position: "absolute",
@@ -566,7 +571,7 @@ export function MonthGrid({
                 <Flag code={b.code} size={9} />
               </View>
             )}
-            {!future && !single && a && !b && (
+            {!single && a && !b && (
               <View
                 style={{
                   position: "absolute",

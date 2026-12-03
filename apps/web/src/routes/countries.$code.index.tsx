@@ -49,7 +49,8 @@ function CountryPage() {
       </Screen>
     );
 
-  const has = (d: ISODate) => view.presence.dates.has(d);
+  // Includes planned days ahead of today, which the counts leave out.
+  const has = (d: ISODate) => !!snap.days.get(d)?.places.includes(code);
   return (
     <Screen narrow>
       <NavRow

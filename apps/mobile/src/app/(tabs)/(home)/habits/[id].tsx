@@ -35,12 +35,16 @@ export default function HabitPage() {
   );
   // Day colors are worked out once per data change and shared.
   const look = useMemo(() => dayLooks(snap), [snap]);
-  const has = useCallback((d: ISODate) => view?.logged.has(d) ?? false, [view]);
+  // Includes planned days ahead of today, which the counts leave out.
+  const has = useCallback(
+    (d: ISODate) => !!snap.days.get(d)?.habits.includes(id),
+    [snap, id],
+  );
   const mode = useMemo(
     () => ({ kind: "hits" as const, color: habit?.color ?? c.accent, has }),
     [habit?.color, has],
   );
-  const picking = useDayPicking(today, false);
+  const picking = useDayPicking(false);
 
   if (!snap.ready) return <Screen>{null}</Screen>;
   if (!habit || !view)

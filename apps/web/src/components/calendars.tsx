@@ -128,7 +128,7 @@ const YearMonth = memo(function YearMonth({
           let inner = null;
           let hit = false;
           let bold = false;
-          if (!future && mode.kind === "all") {
+          if (mode.kind === "all") {
             const look = mode.look(date);
             style.background = placesBackground(look);
             if (look.habits.length)
@@ -139,35 +139,35 @@ const YearMonth = memo(function YearMonth({
                   ))}
                 </span>
               );
-          } else if (!future && mode.kind === "hits") {
+          } else if (mode.kind === "hits") {
             hit = mode.has(date);
-          } else if (!future && mode.kind === "country" && mode.has(date)) {
+          } else if (mode.has(date)) {
             const prev = day > 1 && col > 0 && mode.has(addDays(date, -1));
-            const next =
-              day < dim &&
-              col < 6 &&
-              date < today &&
-              mode.has(addDays(date, 1));
+            const next = day < dim && col < 6 && mode.has(addDays(date, 1));
             style = {
               background: mode.tint,
               borderRadius: `${prev ? 0 : 4}px ${next ? 0 : 4}px ${next ? 0 : 4}px ${prev ? 0 : 4}px`,
             };
             bold = true;
           }
+          // Planned days look like logged ones, faded.
+          const planned =
+            future &&
+            (hit || bold || style.background !== undefined || !!inner);
+          if (planned && !isPicked) style.opacity = 0.55;
           if (isPicked) style.boxShadow = "inset 0 0 0 2px var(--accent)";
           return (
             <span
               key={date}
-              data-date={date}
-              {...(interactive ? dayAttrs(date, today) : {})}
+              {...(interactive ? dayAttrs(date) : {})}
               className={cx(
                 "tabular relative grid justify-items-center rounded-[3px] text-[11px]",
                 tall
                   ? "h-[27px] content-start pt-0.5"
                   : "h-[22px] place-items-center",
-                future ? "text-[#C3CBCF]" : "text-ink",
+                future && !planned ? "text-[#C3CBCF]" : "text-ink",
                 bold && "font-bold",
-                interactive && !future && "cursor-pointer",
+                interactive && "cursor-pointer",
               )}
               style={style}
             >
@@ -248,13 +248,18 @@ export function MonthGrid({
           if (picked) {
             style.background = "var(--accentSoft)";
             style.borderRadius = `${prevPicked ? 0 : 12}px ${nextPicked ? 0 : 12}px ${nextPicked ? 0 : 12}px ${prevPicked ? 0 : 12}px`;
-          } else if (!future && a && b && inMonth && !single) {
+          } else if (a && b && inMonth && !single) {
             style.background = `linear-gradient(135deg, ${a.tint} 0 50%, ${b.tint} 50% 100%)`;
           }
-          const hit = !future && single?.kind === "hits" && single.has(date);
-          const inCountry =
-            !future && single?.kind === "country" && single.has(date);
+          const hit = single?.kind === "hits" && single.has(date);
+          const inCountry = single?.kind === "country" && single.has(date);
           if (inCountry && !picked) style.background = single.color;
+          // Planned days look like logged ones, faded.
+          const planned =
+            future &&
+            !picked &&
+            (single ? hit || inCountry : l.places.length + l.habits.length > 0);
+          if (planned) style.opacity = 0.55;
           const end = picked && (!prevPicked || !nextPicked);
           const bandStart =
             a &&
@@ -263,15 +268,14 @@ export function MonthGrid({
           const bandEnd =
             a &&
             !(k % 7 === 6) &&
-            date < today &&
             look(addDays(date, 1)).places.some((p) => p.code === a.code);
           return (
             <div
               key={date}
-              {...(picking ? dayAttrs(date, today) : {})}
+              {...(picking ? dayAttrs(date) : {})}
               className={cx(
                 "relative flex h-[50px] flex-col items-center rounded-xl pt-[5px]",
-                picking && !future && "cursor-pointer",
+                picking && "cursor-pointer",
               )}
               style={style}
             >
@@ -280,7 +284,7 @@ export function MonthGrid({
                   "tabular grid size-[30px] place-items-center rounded-full text-[15px]",
                   !inMonth && "text-[#C2CACE]",
                   (date === today || hit || inCountry) && "font-bold",
-                  future && inMonth && "text-faint",
+                  future && inMonth && !planned && "text-faint",
                 )}
                 style={
                   end
@@ -298,20 +302,20 @@ export function MonthGrid({
               >
                 {dateParts(date).day}
               </span>
-              {!future && !single && (
+              {!single && (
                 <span className="mt-[3px] flex h-1.5 gap-[3px]">
                   {l.habits.slice(0, 4).map((h) => (
                     <Dot key={h.id} color={h.color} ring={h.ring} size={6} />
                   ))}
                 </span>
               )}
-              {!future && !single && a && b && inMonth && (
+              {!single && a && b && inMonth && (
                 <span className="absolute inset-x-0 bottom-px flex justify-center gap-[3px]">
                   <Flag code={a.code} size={10} />
                   <Flag code={b.code} size={10} />
                 </span>
               )}
-              {!future && !single && a && !b && (
+              {!single && a && !b && (
                 <span
                   className="absolute bottom-0.5 h-1"
                   style={{
@@ -362,12 +366,13 @@ export function DesktopMonth({
       >
         {cells.map(({ date, inMonth }, k) => {
           const future = date > today;
-          const l = future ? { places: [], habits: [] } : look(date);
+          const l = look(date);
           const [a, b] = l.places;
           const picked = picking.isPicked(date);
           const prev = k % 7 === 0 ? null : look(addDays(date, -1));
-          const next =
-            k % 7 === 6 || date >= today ? null : look(addDays(date, 1));
+          const next = k % 7 === 6 ? null : look(addDays(date, 1));
+          // Planned days look like logged ones, faded.
+          const planned = future && l.places.length + l.habits.length > 0;
           const start =
             a &&
             !b &&
@@ -376,12 +381,12 @@ export function DesktopMonth({
           return (
             <div
               key={date}
-              {...dayAttrs(date, today)}
+              {...dayAttrs(date)}
               className={cx(
-                "border-line relative flex min-h-0 flex-col gap-[5px] border-r border-b px-2.5 py-2 [&:nth-child(7n)]:border-r-0",
+                "border-line relative flex min-h-0 cursor-pointer flex-col gap-[5px] border-r border-b px-2.5 py-2 [&:nth-child(7n)]:border-r-0",
                 k >= cells.length - 7 && "border-b-0",
                 !inMonth && "bg-[#FAFBFB]",
-                !future && "cursor-pointer",
+                planned && "*:opacity-55",
               )}
               style={
                 picked

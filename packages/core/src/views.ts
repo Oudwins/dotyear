@@ -57,7 +57,8 @@ export function yearStrips(days: Iterable<Day>, currentYear: number) {
     strip[month - 1] = true;
     months.set(year, strip);
   }
-  const years = [...months.keys(), currentYear];
+  // Next year too, to plan ahead.
+  const years = [...months.keys(), currentYear, currentYear + 1];
   const first = Math.min(...years);
   const last = Math.max(...years);
   const out: { year: number; months: boolean[]; any: boolean }[] = [];

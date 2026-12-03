@@ -39,7 +39,7 @@ export default function CalendarPage() {
   const [year, setYear] = useState(now.year);
   const [month, setMonth] = useState(now.month);
   const [yearPicker, setYearPicker] = useState(false);
-  const picking = useDayPicking(today, true);
+  const picking = useDayPicking(true);
   const scrollRef = useRef<ScrollView>(null);
   const calendarTop = useRef(0);
   const openedAt = useRef<string | null>(null);

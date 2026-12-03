@@ -7,12 +7,14 @@ import { CloseButton, cx } from "./primitives";
 
 /**
  * A bottom sheet on phones, within thumb reach; a centered dialog on desktop.
- * Without `dim` the page above stays visible and usable.
+ * Without `dim` the page above stays visible and usable. `hidden` keeps it
+ * mounted (and its state) but out of the way, e.g. while dragging over days.
  */
 export function Sheet({
   open,
   onClose,
   dim = true,
+  hidden,
   children,
   className,
   label,
@@ -20,6 +22,7 @@ export function Sheet({
   open: boolean;
   onClose: () => void;
   dim?: boolean;
+  hidden?: boolean;
   children: ReactNode;
   className?: string;
   label: string;
@@ -51,7 +54,7 @@ export function Sheet({
     </div>
   );
   return createPortal(
-    <>
+    <div hidden={hidden}>
       {(dim || desktop) && (
         <div
           className="dim-in fixed inset-0 z-40 bg-[rgba(17,32,38,.42)]"
@@ -66,7 +69,7 @@ export function Sheet({
       ) : (
         panel
       )}
-    </>,
+    </div>,
     document.body,
   );
 }

@@ -97,12 +97,12 @@ describe("dates", () => {
 });
 
 describe("year picker", () => {
-  it("lists every year from the first logged one, with months that have entries", () => {
+  it("lists every year from the first logged one to next year, with months that have entries", () => {
     const strips = yearStrips(
       [{ date: "2024-03-02", places: [], habits: ["x"] }],
       2026,
     );
-    expect(strips.map((s) => s.year)).toEqual([2024, 2025, 2026]);
+    expect(strips.map((s) => s.year)).toEqual([2024, 2025, 2026, 2027]);
     expect(strips[0]?.months[2]).toBe(true);
     expect(strips[1]?.any).toBe(false);
   });

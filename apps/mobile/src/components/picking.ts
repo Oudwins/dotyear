@@ -6,9 +6,10 @@ import { dateRange } from "@dotyear/core";
 
 /**
  * Picked days on a calendar. Tap picks one day; with `toggle`, tapping while
- * days are picked adds or removes that day. Dragging picks a range.
+ * days are picked adds or removes that day. Dragging picks a range. Future
+ * days can be picked too, to plan ahead.
  */
-export function useDayPicking(today: ISODate, toggle: boolean) {
+export function useDayPicking(toggle: boolean) {
   const [selection, setSelection] = useState<ISODate[]>([]);
   const [dragging, setDragging] = useState(false);
   const picked = useMemo(() => new Set(selection), [selection]);
@@ -29,7 +30,7 @@ export function useDayPicking(today: ISODate, toggle: boolean) {
       ),
     dragTo: (anchor: ISODate, date: ISODate) => {
       const [a, b] = anchor < date ? [anchor, date] : [date, anchor];
-      setSelection(dateRange(a, b < today ? b : today));
+      setSelection(dateRange(a, b));
     },
   };
 }

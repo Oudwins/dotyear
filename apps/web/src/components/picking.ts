@@ -10,8 +10,7 @@ function dayOf(target: EventTarget | null) {
 }
 
 /** Attributes that make a day pickable; the grid's listeners do the rest. */
-export function dayAttrs(date: ISODate, today: ISODate) {
-  if (date > today) return {};
+export function dayAttrs(date: ISODate) {
   return {
     "data-date": date,
     role: "button",
@@ -22,6 +21,7 @@ export function dayAttrs(date: ISODate, today: ISODate) {
 
 /**
  * Picking days on a calendar: tap a day, or press and drag across several.
+ * Future days can be picked too, to plan ahead.
  * With `toggle`, tapping while days are picked adds or removes that day.
  * Days are focusable, and Enter or Space picks them like a tap.
  *
@@ -29,11 +29,7 @@ export function dayAttrs(date: ISODate, today: ISODate) {
  * gives each month a key that only changes when its own days do, so a drag
  * re-renders just the months it touches.
  */
-export function useDayPicking(
-  today: ISODate,
-  toggle: boolean,
-  initial: ISODate[] = [],
-) {
+export function useDayPicking(toggle: boolean, initial: ISODate[] = []) {
   const [selection, setSelection] = useState<ISODate[]>(initial);
   const picked = useMemo(() => new Set(selection), [selection]);
   const drag = useRef<{ anchor: ISODate; last: ISODate } | null>(null);
@@ -81,7 +77,7 @@ export function useDayPicking(
   const gridProps = {
     onPointerDown: (e: React.PointerEvent<HTMLElement>) => {
       const date = dayOf(e.target);
-      if (e.button !== 0 || !date || date > today) return;
+      if (e.button !== 0 || !date) return;
       // Touch captures the pointer to the first day; release it so the
       // others see it move.
       if (
@@ -95,14 +91,14 @@ export function useDayPicking(
     onPointerOver: (e: React.PointerEvent<HTMLElement>) => {
       const d = drag.current;
       const date = dayOf(e.target);
-      if (!d || !date || date > today || d.last === date) return;
+      if (!d || !date || d.last === date) return;
       d.last = date;
       const [from, to] = d.anchor < date ? [d.anchor, date] : [date, d.anchor];
-      setSelection(dateRange(from, to < today ? to : today));
+      setSelection(dateRange(from, to));
     },
     onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => {
       const date = dayOf(e.target);
-      if (!date || date > today || (e.key !== "Enter" && e.key !== " ")) return;
+      if (!date || (e.key !== "Enter" && e.key !== " ")) return;
       e.preventDefault();
       tap(date);
     },
