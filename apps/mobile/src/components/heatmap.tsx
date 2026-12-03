@@ -49,10 +49,12 @@ export const Heatmap = memo(function Heatmap({
   const shapes = useMemo(() => {
     if (!cell) return null;
     const fills = new Map<string, string[]>();
-    const add = (color: string, d: string) => {
-      const list = fills.get(color);
+    // Days ahead of today with something on them: drawn faded.
+    const planned = new Map<string, string[]>();
+    const add = (color: string, d: string, into = fills) => {
+      const list = into.get(color);
       if (list) list.push(d);
-      else fills.set(color, [d]);
+      else into.set(color, [d]);
     };
     const r = Math.min(1.5, cell / 4);
     let ring: { x: number; y: number } | null = null;
@@ -63,18 +65,25 @@ export const Heatmap = memo(function Heatmap({
       const k = i + layout.lead;
       const x = pad + Math.floor(k / 7) * step;
       const y = pad + (k % 7) * step;
-      if (date > today) {
+      const p = paint(date);
+      const ahead = date > today;
+      if (ahead && !p) {
         future.push(box(x + 0.5, y + 0.5, cell - 1));
         continue;
       }
       if (date === today) ring = { x, y };
-      const p = paint(date);
+      const into = ahead ? planned : fills;
       if (Array.isArray(p)) {
-        add(p[0], `M${x} ${y}h${cell}L${x} ${y + cell}z`);
-        add(p[1], `M${x + cell} ${y}v${cell}h${-cell}z`);
-      } else add(p ?? c.empty, box(x, y, cell));
+        add(p[0], `M${x} ${y}h${cell}L${x} ${y + cell}z`, into);
+        add(p[1], `M${x + cell} ${y}v${cell}h${-cell}z`, into);
+      } else add(p ?? c.empty, box(x, y, cell), into);
     }
-    return { fills: [...fills], future: future.join(""), ring };
+    return {
+      fills: [...fills],
+      planned: [...planned],
+      future: future.join(""),
+      ring,
+    };
   }, [layout, cell, step, today, paint]);
 
   const pick = (x: number, y: number) => {
@@ -83,7 +92,7 @@ export const Heatmap = memo(function Heatmap({
       Math.floor((x - pad) / step) * 7 +
       Math.min(6, Math.max(0, Math.floor((y - pad) / step)));
     const date = layout.days[k - layout.lead];
-    if (date && date <= today) onPick(date);
+    if (date) onPick(date);
   };
 
   return (
@@ -109,6 +118,9 @@ export const Heatmap = memo(function Heatmap({
         <Svg width={w} height={h || 1}>
           {shapes?.fills.map(([color, d]) => (
             <Path key={color} d={d.join("")} fill={color} />
+          ))}
+          {shapes?.planned.map(([color, d]) => (
+            <Path key={color} d={d.join("")} fill={color} opacity={0.55} />
           ))}
           {shapes?.future ? (
             <Path

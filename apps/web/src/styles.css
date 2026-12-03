@@ -85,6 +85,10 @@
 .hm > .hm-f {
   box-shadow: inset 0 0 0 1px var(--empty);
 }
+/* Planned: something logged on a day still to come. */
+.hm > .hm-p {
+  opacity: 0.55;
+}
 .hm > .hm-t {
   z-index: 1;
   box-shadow:
@@ -94,7 +98,8 @@
 .hm-pick > .hm-d {
   cursor: pointer;
 }
-.hm > .hm-d:hover {
+.hm > .hm-d:hover,
+.hm > .hm-sel {
   z-index: 2;
   box-shadow:
     0 0 0 1.5px #fff,

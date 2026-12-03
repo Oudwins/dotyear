@@ -57,7 +57,7 @@ function Home() {
   const tab = search.tab ?? "habits";
   const [picking, setPicking] = useState(false);
   const [logging, setLogging] = useState<ISODate[]>([]);
-  const pick = (date: ISODate) => setLogging([date]);
+  const pick = setLogging;
 
   const views = snapshotViews(snap, today);
   const habits = snap.habits.flatMap((h) => {

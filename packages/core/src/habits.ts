@@ -135,7 +135,7 @@ export function habitFigures(habit: Habit, stats: HabitStats, year: number) {
   ];
 }
 
-export type HabitCell = "on" | "slip" | "empty" | "future";
+export type HabitCell = "on" | "slip" | "empty" | "planned" | "future";
 
 /**
  * How a day looks on a habit's heatmap. "do": logged days are on. "avoid":
@@ -147,8 +147,9 @@ export function habitCell(
   last: ISODate | null,
   date: ISODate,
   today: ISODate,
+  planned?: Set<ISODate>,
 ): HabitCell {
-  if (date > today) return "future";
+  if (date > today) return planned?.has(date) ? "planned" : "future";
   if (habit.kind === "do") return logged.has(date) ? "on" : "empty";
   if (logged.has(date)) return "slip";
   const since = last ?? habit.createdAt;

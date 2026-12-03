@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { memo, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import type { ISODate } from "@dotyear/core";
-import { formatLong, heatmapLayout } from "@dotyear/core";
+import { dateRange, formatLong, heatmapLayout } from "@dotyear/core";
 
 import { cx } from "./primitives";
 
@@ -20,12 +20,26 @@ export function splitPaint(colors: string[]): CellPaint {
 const escape = (s: string) =>
   s.replace(/[&"<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 
+/** Rings the squares from `a` to `b` (either order); no range clears them. */
+function mark(grid: HTMLElement | null, a?: ISODate, b?: ISODate) {
+  const [from, to] = a && b && b < a ? [b, a] : [a, b];
+  for (const el of grid?.children ?? []) {
+    const d = el instanceof HTMLElement ? el.dataset.d : undefined;
+    el.classList.toggle(
+      "hm-sel",
+      !!d && !!from && !!to && d >= from && d <= to,
+    );
+  }
+}
+
 const dateOf = (target: EventTarget | null) =>
   target instanceof HTMLElement ? target.dataset.d : undefined;
 
 /**
  * Days as squares, one column per week starting Monday, like a contribution
- * graph. Click a square to log that day; hover shows what happened.
+ * graph. Click a square to log that day, or press and drag across several;
+ * hover shows what happened. Days ahead of today can be picked to plan, and
+ * show faded once something is planned on them.
  *
  * The squares are plain markup built once per change, with one listener on
  * the grid, so a year of them costs almost nothing to render or update.
@@ -43,7 +57,7 @@ export const Heatmap = memo(function Heatmap({
   to: ISODate;
   today: ISODate;
   paint: (date: ISODate) => CellPaint;
-  onPick?: (date: ISODate) => void;
+  onPick?: (dates: ISODate[]) => void;
   tooltip?: (date: ISODate) => ReactNode;
   large?: boolean;
 }) {
@@ -54,18 +68,48 @@ export const Heatmap = memo(function Heatmap({
   const [hover, setHover] = useState<{ date: ISODate; rect: DOMRect } | null>(
     null,
   );
+  const grid = useRef<HTMLDivElement>(null);
+  // The drag lives outside React: the markup is a string, so marking the
+  // range is a class toggle per square, not a re-render.
+  const drag = useRef<{ anchor: ISODate; last: ISODate } | null>(null);
+  useEffect(() => {
+    const end = () => {
+      const d = drag.current;
+      if (!d) return;
+      drag.current = null;
+      mark(grid.current);
+      const [a, b] =
+        d.anchor < d.last ? [d.anchor, d.last] : [d.last, d.anchor];
+      onPick?.(dateRange(a, b));
+    };
+    // The browser took over the gesture (e.g. to scroll): not a pick.
+    const cancel = () => {
+      drag.current = null;
+      mark(grid.current);
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", cancel);
+    return () => {
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", cancel);
+    };
+  }, [onPick]);
   const gap = large ? 2.5 : 1.5;
   const cols = `repeat(${layout.columns}, minmax(0, 1fr))`;
 
   const html = useMemo(() => {
     let out = "<i></i>".repeat(layout.lead);
     for (const date of layout.days) {
-      if (date > today) {
-        out += `<i class="hm-f"></i>`;
-        continue;
-      }
-      const bg = escape(paint(date) ?? "var(--empty)");
-      const cls = date === today ? "hm-d hm-t" : "hm-d";
+      const painted = paint(date);
+      const future = date > today;
+      const bg = escape(painted ?? (future ? "transparent" : "var(--empty)"));
+      const cls = future
+        ? painted
+          ? "hm-d hm-p"
+          : "hm-d hm-f"
+        : date === today
+          ? "hm-d hm-t"
+          : "hm-d";
       // Pickable days are labelled buttons for screen readers.
       const a11y = onPick
         ? ` role="button" aria-label="${formatLong(date)}"`
@@ -96,23 +140,44 @@ export const Heatmap = memo(function Heatmap({
         ))}
       </div>
       <div
+        ref={grid}
         role={onPick ? "group" : "img"}
         aria-label={`Days from ${from} to ${to}`}
-        className={cx("hm grid", large && "hm-lg", onPick && "hm-pick")}
+        className={cx(
+          "hm grid",
+          large && "hm-lg",
+          onPick && "hm-pick select-none",
+        )}
         style={{
           gridTemplateColumns: cols,
           gridTemplateRows: "repeat(7, auto)",
           gridAutoFlow: "column",
           gap,
         }}
-        onClick={
+        onPointerDown={
           onPick
             ? (e) => {
                 const date = dateOf(e.target);
-                if (date) onPick(date);
+                if (e.button !== 0 || !date) return;
+                // Touch captures the pointer to the first square; release it
+                // so the others see it move.
+                if (
+                  e.target instanceof Element &&
+                  e.target.hasPointerCapture(e.pointerId)
+                )
+                  e.target.releasePointerCapture(e.pointerId);
+                drag.current = { anchor: date, last: date };
+                mark(grid.current, date, date);
               }
             : undefined
         }
+        onPointerOver={(e) => {
+          const d = drag.current;
+          const date = dateOf(e.target);
+          if (!d || !date || date === d.last) return;
+          d.last = date;
+          mark(grid.current, d.anchor, date);
+        }}
         onMouseOver={
           tooltip
             ? (e) => {

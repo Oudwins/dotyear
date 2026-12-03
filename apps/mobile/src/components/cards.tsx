@@ -87,8 +87,13 @@ export function useHabitPaint(view: HabitView, today: ISODate) {
         view.stats.last,
         date,
         today,
+        view.planned,
       );
-      return cell === "on" ? view.habit.color : cell === "slip" ? c.slip : null;
+      return cell === "on" || cell === "planned"
+        ? view.habit.color
+        : cell === "slip"
+          ? c.slip
+          : null;
     },
     [view, today],
   );

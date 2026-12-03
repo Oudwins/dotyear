@@ -87,6 +87,17 @@ describe("something I'm cutting out", () => {
     expect(cell("2026-12-02")).toBe("future");
   });
 
+  it("keeps planned days out of the stats but shows them", () => {
+    const ahead = mockDays({ mom: ["2026-11-19", "2026-12-20"] });
+    const v = habitView(mom, ahead.values(), TODAY);
+    expect(v.stats.lastLine).toBe("Last done Thu 19 Nov");
+    expect(v.stats.timesInYear).toBe(1);
+    const cell = (d: string) =>
+      habitCell(mom, v.logged, v.stats.last, d, TODAY, v.planned);
+    expect(cell("2026-12-20")).toBe("planned");
+    expect(cell("2026-12-21")).toBe("future");
+  });
+
   it("counts from when it was added when nothing is logged", () => {
     const s = habitStats({ ...alcohol, createdAt: "2026-11-21" }, [], TODAY);
     expect(s.count).toBe(11);

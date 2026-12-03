@@ -18,9 +18,14 @@ export function habitView(
   today: ISODate,
   year = dateParts(today).year,
 ) {
-  const dates = habitDates(habit.id, days, today);
+  const list = [...days];
+  const dates = habitDates(habit.id, list, today);
   const stats = habitStats(habit, dates, today, year);
-  return { habit, dates, logged: new Set(dates), stats };
+  // Days ahead of today it's logged on: plans, which the stats leave out.
+  const planned = new Set<ISODate>();
+  for (const d of list)
+    if (d.date > today && d.habits.includes(habit.id)) planned.add(d.date);
+  return { habit, dates, logged: new Set(dates), planned, stats };
 }
 
 export type HabitView = ReturnType<typeof habitView>;

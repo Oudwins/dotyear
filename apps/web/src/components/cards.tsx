@@ -78,8 +78,19 @@ function HabitKey({ view }: { view: HabitView }) {
 
 function habitPaint(view: HabitView, today: ISODate) {
   return (date: ISODate) => {
-    const c = habitCell(view.habit, view.logged, view.stats.last, date, today);
-    return c === "on" ? view.habit.color : c === "slip" ? "var(--slip)" : null;
+    const c = habitCell(
+      view.habit,
+      view.logged,
+      view.stats.last,
+      date,
+      today,
+      view.planned,
+    );
+    return c === "on" || c === "planned"
+      ? view.habit.color
+      : c === "slip"
+        ? "var(--slip)"
+        : null;
   };
 }
 
@@ -119,7 +130,7 @@ export function HabitCard({
   view: HabitView;
   year: number;
   today: ISODate;
-  onPick?: (d: ISODate) => void;
+  onPick?: (dates: ISODate[]) => void;
   link?: boolean;
 }) {
   const { from, to } = yearBounds(year);
@@ -171,7 +182,7 @@ export function HabitRow({
   view: HabitView;
   year: number;
   today: ISODate;
-  onPick?: (d: ISODate) => void;
+  onPick?: (dates: ISODate[]) => void;
 }) {
   const { from, to } = yearBounds(year);
   return (
@@ -199,13 +210,17 @@ export function HabitRow({
         tooltip={(d) => (
           <>
             <b className="mb-1 block text-[13.5px]">{formatLong(d)}</b>
-            {view.logged.has(d)
-              ? view.habit.kind === "do"
-                ? "Done"
-                : "Logged"
-              : view.habit.kind === "do"
-                ? "Not done"
-                : "Without it"}
+            {d > today
+              ? view.planned.has(d)
+                ? "Planned"
+                : "Nothing planned"
+              : view.logged.has(d)
+                ? view.habit.kind === "do"
+                  ? "Done"
+                  : "Logged"
+                : view.habit.kind === "do"
+                  ? "Not done"
+                  : "Without it"}
           </>
         )}
       />
@@ -268,7 +283,7 @@ export function WhereCard({
   snap: Snapshot;
   year: number;
   today: ISODate;
-  onPick?: (d: ISODate) => void;
+  onPick?: (dates: ISODate[]) => void;
 }) {
   const { from, to } = yearBounds(year);
   const now = whereNowLine(snap.days, today);
@@ -302,7 +317,7 @@ export function WhereRow({
   snap: Snapshot;
   year: number;
   today: ISODate;
-  onPick?: (d: ISODate) => void;
+  onPick?: (dates: ISODate[]) => void;
 }) {
   const { from, to } = yearBounds(year);
   const now = whereNowLine(snap.days, today);
