@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useState } from "react";
 
 import type { Tri } from "@dotyear/core";
 import { flagEmoji, SWATCHES } from "@dotyear/core";
@@ -164,6 +165,8 @@ export function Stepper({
   label: string;
 }) {
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
+  // What's typed, so the field can be cleared and retyped; settled on blur.
+  const [text, setText] = useState<string | null>(null);
   return (
     <div className="border-line flex items-center overflow-hidden rounded-[10px] border">
       <button
@@ -177,10 +180,17 @@ export function Stepper({
       <input
         aria-label={label}
         inputMode="numeric"
-        value={value}
+        value={text ?? value}
         onChange={(e) => {
-          const n = Number(e.target.value.replace(/\D/g, ""));
-          if (Number.isFinite(n) && n > 0) onChange(clamp(n));
+          const t = e.target.value.replace(/\D/g, "");
+          setText(t);
+          const n = Number(t);
+          if (t && n >= min && n <= max) onChange(n);
+        }}
+        onBlur={() => {
+          const n = Number(text);
+          if (text && n > 0) onChange(clamp(n));
+          setText(null);
         }}
         className="display border-line h-8 w-14 rounded-md border-x bg-transparent text-center text-lg font-bold"
       />

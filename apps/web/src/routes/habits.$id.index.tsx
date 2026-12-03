@@ -30,7 +30,7 @@ function HabitPage() {
   if (!habit || !view)
     return (
       <Screen narrow>
-        <NavRow back="Home" />
+        <NavRow />
         <Empty
           title="This habit isn't here"
           action={
@@ -58,7 +58,6 @@ function HabitPage() {
   return (
     <Screen narrow>
       <NavRow
-        back="Home"
         action={
           <Link
             to="/habits/$id/edit"

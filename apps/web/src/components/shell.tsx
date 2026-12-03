@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { Link, useRouter, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 
 import {
   dateParts,
@@ -249,28 +249,17 @@ export function Screen({
 }
 
 /** Back link and an action, like the phone frames' top row. */
-export function NavRow({
-  back,
-  action,
-}: {
-  back?: string;
-  action?: ReactNode;
-}) {
-  const router = useRouter();
+export function NavRow({ action }: { action?: ReactNode }) {
   return (
     <div className="flex h-11 items-center justify-between">
-      {back ? (
-        <button
-          type="button"
-          onClick={() => router.history.back()}
-          className="text-accent flex items-center gap-0.5 text-base"
-        >
-          <ChevronLeft className="size-5" />
-          {back}
-        </button>
-      ) : (
-        <span />
-      )}
+      {/* Desktop has Home in the sidebar; the space keeps the row's height. */}
+      <Link
+        to="/"
+        className="text-accent flex items-center gap-0.5 text-base lg:invisible"
+      >
+        <ChevronLeft className="size-5" />
+        Home
+      </Link>
       {action}
     </div>
   );

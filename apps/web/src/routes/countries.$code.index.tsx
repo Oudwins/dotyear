@@ -31,7 +31,7 @@ function CountryPage() {
   if (!country || !view)
     return (
       <Screen narrow>
-        <NavRow back="Home" />
+        <NavRow />
         <Empty
           title={`${countryName(code)} isn't tracked`}
           action={
@@ -54,7 +54,6 @@ function CountryPage() {
   return (
     <Screen narrow>
       <NavRow
-        back="Home"
         action={
           <Link
             to="/countries/$code/edit"
